@@ -3,6 +3,7 @@ import { auth } from '@clerk/nextjs/server';
 import pool from '@/lib/db';
 import { crmSchema } from '@/lib/validation';
 import { z } from 'zod';
+import { checkParcelAccess } from '@/lib/parcelAccess';
 
 export async function POST(request: Request) {
   try {
@@ -24,6 +25,10 @@ export async function POST(request: Request) {
     });
 
     const { parcelId, note } = body;
+
+    // Only a real parcel in a county the plan covers (admins: any real parcel).
+    const access = await checkParcelAccess(userId, parcelId);
+    if (!access.ok) return NextResponse.json({ error: 'Parcel not available', message: access.message }, { status: access.status });
 
     const client = await pool.connect();
     try {

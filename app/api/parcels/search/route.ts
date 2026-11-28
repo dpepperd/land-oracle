@@ -11,6 +11,7 @@ import { ABSENTEE_SQL, addSellerSignalConditions } from '@/lib/sellerSignals';
 import { searchNc } from '@/lib/ncSearch';
 import { searchTx } from '@/lib/txSearch';
 import { cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
+import { areaMessageFrom } from '@/lib/areaLimits';
 
 /**
  * ULTIMATE SPATIAL SEARCH FIX - January 2026
@@ -293,7 +294,7 @@ export async function POST(request: Request) {
     console.error('[SPATIAL] ERROR:', error.message);
     if (error instanceof z.ZodError) {
         console.error('[SPATIAL] Validation Error:', JSON.stringify(error.issues, null, 2));
-        return NextResponse.json({ error: 'Invalid Input', details: error.issues }, { status: 400 });
+        return NextResponse.json({ error: 'Invalid Input', message: areaMessageFrom(error.issues), details: error.issues }, { status: 400 });
     }
     // Never send internal error text (database messages, code details) to the browser: it stays in the server log above.
     return NextResponse.json({ error: 'Internal Server Error', message: 'Something went wrong. Please try again.' }, { status: 500 });

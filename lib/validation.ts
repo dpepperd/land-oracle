@@ -1,5 +1,6 @@
 import { LAND_USE_CAT_KEYS } from '@/lib/landUseCats';
 import { z } from 'zod';
+import { areaWithinLimits, AREA_TOO_COMPLEX } from '@/lib/areaLimits';
 
 // FIX: More explicit GeoJSON coordinate validation
 const coordinateSchema = z.tuple([z.number(), z.number()]); // [lon, lat]
@@ -56,7 +57,7 @@ export const searchSchema = z.object({
 
   // FIX: spatialShape can be a GeoJSON Feature or Geometry
   // Using z.any() but with runtime validation in route.ts
-  spatialShape: z.any().optional(),
+  spatialShape: z.any().optional().refine(areaWithinLimits, { message: AREA_TOO_COMPLEX }),
 });
 
 export const exportSchema = z.object({
@@ -80,7 +81,7 @@ export const exportSchema = z.object({
   minLon: z.number().min(-180).max(180).optional(),
   maxLon: z.number().min(-180).max(180).optional(),
   address: z.string().optional(),
-  spatialShape: z.any().optional(),
+  spatialShape: z.any().optional().refine(areaWithinLimits, { message: AREA_TOO_COMPLEX }),
 });
 
 export const crmSchema = z.object({

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
 import pool from '@/lib/db';
 import { z } from 'zod';
+import { checkParcelAccess } from '@/lib/parcelAccess';
 
 const noteSchema = z.object({
   key: z.string().min(5).max(80),
@@ -18,6 +19,10 @@ export async function POST(req: Request) {
   const parsed = noteSchema.safeParse({ key: raw?.parcelKey || raw?.parcelId, note: raw?.note });
   if (!parsed.success) return NextResponse.json({ error: 'Invalid Input', message: 'A parcel key and a note of 1 to 5,000 characters are required.' }, { status: 400 });
   const { key, note } = parsed.data;
+
+  // Only a real parcel in a county the plan covers (admins: any real parcel).
+  const access = await checkParcelAccess(userId, key);
+  if (!access.ok) return NextResponse.json({ error: 'Parcel not available', message: access.message }, { status: access.status });
 
   const client = await pool.connect();
   try {
