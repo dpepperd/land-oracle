@@ -84,7 +84,8 @@ Standard (marketing) class is a little cheaper on the big sizes but slower and m
 2. In **/admin/settings**, set the postcard **return address** (postcards stay blocked until it is set). Check the prices.
 3. Set `LOB_API_KEY` (a test key). The existing Stripe webhook already handles wallet top-ups: no new endpoint, but **add three events to it in the Stripe dashboard** (Developers, Webhooks, the endpoint, Add events): `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`. Without them a refund or chargeback would leave the customer with the money AND the credit. Do this in test mode first, then live mode.
 4. Check that the Stripe account's **business name** is Fortune Oracle Media LLC. The legal name on receipts and card statements comes from the Stripe account settings, which code cannot change.
-5. Before real money: decide on live keys (`WALLET_ALLOW_LIVE`, `LOB_ALLOW_LIVE`), refunds and chargebacks (not built, see below).
+5. **Card statement name.** Top-up charges send `statement_descriptor_suffix` (`LANDORACLE`, from `lib/stripeDescriptor.ts`, override with `STRIPE_DESCRIPTOR_SUFFIX`), so statements read `FTN ORACLE* LANDORACLE` (the `FTN ORACLE` prefix is set on the Stripe account; verified in test mode 2026-11-28). The same suffix does not work for plan subscriptions: Stripe blocks it on subscription charges. For those, set each Land Oracle plan **Product's** Statement descriptor in the Stripe dashboard (live mode) to `FTN ORACLE LANDORACLE` (no asterisk; Stripe does not allow one there; verified in test mode: it shows exactly that). That product setting is a dashboard step, not code, and is needed for Florida launch whether or not the wallet is on.
+6. Before real money: decide on live keys (`WALLET_ALLOW_LIVE`, `LOB_ALLOW_LIVE`).
 
 ## Not built
 - Skip trace charging the wallet (vendor not approved; skip trace still uses its own credits behind its flag).
