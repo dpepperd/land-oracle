@@ -120,6 +120,9 @@ const origLoad = (Module as any)._load;
     const sp: any = T.topupSessionParams({ amountCents: 5000, clerkId: 'user_x', origin: 'https://example.test', email: 'a@example.invalid' });
     check('Checkout is a one-time payment for the chosen amount, in USD', sp.mode === 'payment' && sp.line_items[0].price_data.unit_amount === 5000 && sp.line_items[0].price_data.currency === 'usd', '');
     check('billing shows Fortune Oracle Media LLC (receipt text, description, product)', JSON.stringify(sp).split('Fortune Oracle Media LLC').length >= 4 && sp.custom_text.submit.message.includes('Fortune Oracle Media LLC'), '');
+    const { descriptorSuffix } = await import('../../lib/stripeDescriptor');
+    check('card statement suffix is LANDORACLE on the top-up charge', sp.payment_intent_data.statement_descriptor_suffix === 'LANDORACLE', String(sp.payment_intent_data.statement_descriptor_suffix));
+    check('statement suffix: default, env override, and invalid values fall back (no * or quotes, max 10)', descriptorSuffix(undefined) === 'LANDORACLE' && descriptorSuffix('my brand') === 'MY BRAND' && descriptorSuffix('land oracle') === 'LANDORACLE' && descriptorSuffix('BAD*NAME') === 'LANDORACLE' && descriptorSuffix("it's") === 'LANDORACLE' && descriptorSuffix('ELEVENCHARS') === 'LANDORACLE' && descriptorSuffix('') === 'LANDORACLE', '');
     check('stripe key guard: test key ok, live key blocked unless WALLET_ALLOW_LIVE', A.stripeAllowedForWallet('sk_test_abc') && !A.stripeAllowedForWallet('sk_live_abc') && !A.stripeAllowedForWallet(''), '');
 
     const session = (over: any = {}) => ({ id: 'cs_test_' + Math.random().toString(36).slice(2), mode: 'payment', payment_status: 'paid', currency: 'usd', amount_total: 5000, client_reference_id: u3.clerk_id, metadata: { kind: 'wallet_topup', userId: u3.clerk_id, amountCents: '5000' }, ...over });

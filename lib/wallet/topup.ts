@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import type Stripe from 'stripe';
 import { credit } from './ledger';
 import { recordTopup } from './disputes';
+import { descriptorSuffix } from '../stripeDescriptor';
 import { BILLING_ENTITY, MAX_TOPUP_CENTS, MIN_TOPUP_CENTS } from './money';
 
 export const TOPUP_PACKS_CENTS = [2000, 5000, 10000, 25000];
@@ -28,7 +29,7 @@ export function topupSessionParams(o: { amountCents: number; clerkId: string; or
     ...(o.stripeCustomerId ? { customer: o.stripeCustomerId } : o.email ? { customer_email: o.email } : {}),
     client_reference_id: o.clerkId,
     metadata: { kind: 'wallet_topup', userId: o.clerkId, amountCents: String(o.amountCents) },
-    payment_intent_data: { description: `Land Oracle wallet top-up (${BILLING_ENTITY})`, metadata: { kind: 'wallet_topup', userId: o.clerkId } },
+    payment_intent_data: { description: `Land Oracle wallet top-up (${BILLING_ENTITY})`, statement_descriptor_suffix: descriptorSuffix(), metadata: { kind: 'wallet_topup', userId: o.clerkId } },
     custom_text: { submit: { message: `Billed by ${BILLING_ENTITY}. Wallet balance is prepaid and used for postcards and lookups.` } },
     success_url: `${o.origin}/wallet?topup=success`,
     cancel_url: `${o.origin}/wallet?topup=cancelled`,
