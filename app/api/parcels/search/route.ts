@@ -5,6 +5,7 @@ import { searchSchema } from '@/lib/validation';
 import { z } from 'zod';
 import { getEntitlements } from '@/lib/entitlements';
 import { countSearch } from '@/lib/searchCounter';
+import { dailyRowLimitFor, rowsUsedToday, addRowsToday, applyRowCap, dailyLimitMessage, dailyTruncatedMessage } from '@/lib/dailyRowCap';
 import { LIVE_COUNTIES, filterAllowedCounties } from '@/lib/counties';
 import { countyCode, countyName } from '@/lib/parcels/key';
 import { ABSENTEE_SQL, addSellerSignalConditions } from '@/lib/sellerSignals';
@@ -185,6 +186,11 @@ export async function POST(request: Request) {
     // 8. County Entitlements (Required)
     const entitlements = await getEntitlements(userId);
     const allowedCounties = entitlements.counties;
+    // Daily cap on rows seen through search (admins exempt). Over the cap: refused. Near it: fewer rows, with a note.
+    const dailyCap = dailyRowLimitFor(entitlements.tier, entitlements.isAdmin);
+    const rowCap = applyRowCap(dailyCap, dailyCap === null ? null : await rowsUsedToday(userId), limit);
+    if (rowCap.blocked) return NextResponse.json({ error: 'daily_row_limit', message: dailyLimitMessage(dailyCap as number) }, { status: 429 });
+    const rowLimit = rowCap.rowLimit;
     let finalCounties: string[] = [];
 
 
@@ -246,7 +252,7 @@ export async function POST(request: Request) {
       LIMIT $${valIdx + 1}
     `;
 
-    values.push(userId, limit);
+    values.push(userId, rowLimit);
 
     // Execute
     const client = await pool.connect();
@@ -254,8 +260,8 @@ export async function POST(request: Request) {
       // Parcels with a map outline come first, so the map is not filled with results it cannot draw. Parcels without an outline
       // (about half of some counties) still fill the rest of the list. Two bounded queries avoid sorting a huge result set.
       let rows = (await client.query(buildSql(' AND p.has_geom IS TRUE'), values)).rows;
-      if (rows.length < limit) {
-        const rest = [...values]; rest[rest.length - 1] = limit - rows.length;
+      if (rows.length < rowLimit) {
+        const rest = [...values]; rest[rest.length - 1] = rowLimit - rows.length;
         rows = rows.concat((await client.query(buildSql(' AND p.has_geom IS NOT TRUE'), rest)).rows);
       }
       const res = { rows };
@@ -264,6 +270,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ geojson: { type: 'FeatureCollection', features: [] }, list: [], count: 0 });
       }
 
+
+      await addRowsToday(userId, res.rows.length);
 
       const geojson = {
         type: 'FeatureCollection',
@@ -284,7 +292,8 @@ export async function POST(request: Request) {
         })
       };
 
-      return NextResponse.json({ geojson, list: res.rows, count: res.rows.length });
+      const capped = rowCap.truncated && res.rows.length >= rowLimit;
+      return NextResponse.json({ geojson, list: res.rows, count: res.rows.length, ...(capped ? { rowCap: { truncated: true, message: dailyTruncatedMessage(dailyCap as number) } } : {}) });
     } finally {
       client.release();
     }
