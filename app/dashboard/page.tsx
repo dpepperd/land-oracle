@@ -47,6 +47,7 @@ export default function Dashboard() {
   const [unlockedCounties, setUnlockedCounties] = useState<string[]>([]); // User's unlocked list
   const [showUpsell, setShowUpsell] = useState(false); // Shared Upsell State
   const [searchError, setSearchError] = useState<string | null>(null); // Error message
+  const [searchNotice, setSearchNotice] = useState<string | null>(null); // Non-error note (e.g. daily row limit reached)
   const [aiResults, setAiResults] = useState<{ count: number } | null>(null); // parcels pushed in by the AI Analyst
   
   // Track leads being saved
@@ -92,6 +93,7 @@ export default function Dashboard() {
     
     setIsLoading(true);
     setSearchError(null); // Clear previous errors
+    setSearchNotice(null);
     try {
       const res = await fetch('/api/parcels/search', {
         method: 'POST',
@@ -114,6 +116,7 @@ export default function Dashboard() {
       setParcels(data.list || []);
       setGeojson(data.geojson || { type: 'FeatureCollection', features: [] });
       setTotalCount(data.count || 0);
+      if (data.rowCap?.truncated) setSearchNotice(data.rowCap.message);
 
       // Mobile: If specific filters applied, maybe auto-close filters? 
       // User preference: let's keep it manual for now or auto-close on "Apply".
@@ -291,6 +294,13 @@ export default function Dashboard() {
     <div className="h-screen flex flex-col overflow-hidden bg-gray-50 dark:bg-gray-900">
       <Header />
       <SubscriptionBanner />
+
+      {searchNotice && (
+        <div className="bg-amber-600 text-white px-6 py-3 shadow-lg flex items-center justify-between" role="status">
+          <span className="font-medium">{searchNotice}</span>
+          <button onClick={() => setSearchNotice(null)} className="text-amber-100 hover:text-white">✕</button>
+        </div>
+      )}
 
       {/* Desktop Error Notification */}
       {searchError && (
