@@ -1,6 +1,6 @@
 # Punch list: Florida launch (written 2026-11-26, updated 2026-11-29)
 
-State now: `main` is at 79d23a2. Production health check was ok on all four checks. Live Stripe key is in place and a live purchase has been tested end to end. Several branches are built and pushed but NOT merged (see "Built, not merged" below). Nothing is merged without the owner's explicit instruction.
+State now: `main` is at 37c3a7d (daily row cap merged). Production health check is ok on all four checks. Live Stripe key is in place and a live purchase has been tested end to end. Several branches are built and pushed but NOT merged (see "Built, not merged" below). Nothing is merged without the owner's explicit instruction.
 
 "You" means something only the owner can do in a dashboard. "Me" means Claude does it.
 
@@ -15,22 +15,22 @@ State now: `main` is at 79d23a2. Production health check was ok on all four chec
 | County picker | Merged (35d755f). Unpaid signups no longer see it. |
 | Confirmation banner | Merged (577a916). Shows plan, renewal date and a Manage billing link after checkout. |
 | Statement descriptor check (test mode) | 2026-11-28. Top-ups with suffix LANDORACLE show `FTN ORACLE* LANDORACLE`. A plan Product descriptor set to `FTN ORACLE LANDORACLE` shows exactly that on a subscription charge (no asterisk allowed there; a Product descriptor of just `LANDORACLE` would drop the prefix). Test objects were cleaned up. |
+| Stripe receipt and subscription emails | 2026-11-29. Live mode: Successful payments on (receipts), upcoming renewals email on, failed-payment email on. The Stripe-hosted manage-subscription link in emails is left off on purpose, so customers use our own Manage billing page. The free-trial reminder is not needed (checkout has no trial). |
+| Stripe business name and support email | 2026-11-29. Business name reads Fortune Oracle Media LLC. Support email is now support@fortuneoraclemedia.com (shared across Land Oracle, Psychic and t-shirts; the site itself still says support@landoracle.ai, so make sure that address reaches the same inbox). |
+| Plan statement descriptors (live) | 2026-11-29. All Land Oracle plan Products have Statement descriptor `FTN ORACLE LANDORACLE`. |
+| Daily row cap on search (review decision 2) | 2026-11-29. Built, merged (37c3a7d) and migration 023 applied to dev and `app_prod`. Scout 5,000, Pro 25,000, Statewide 100,000 rows a day; admins exempt; fail-open if the count cannot be read. Over the cap: a plain message; near it: the search is cut with an on-screen note. The CSV export keeps its own monthly limit. Tests: `scripts/ai/test-row-cap.ts` (23 checks). |
 
 ## A. Must finish before Florida opens
 
 | # | Item | Who | Notes |
 |---|---|---|---|
-| 1 | Stripe receipt emails | You | LIVE mode. Settings, Business, Customer emails: turn on **Successful payments** (and Refunds). Settings, Billing, Subscriptions and emails: turn on the renewal email, the failed-payment email and the finalized invoice/receipt email. The banner says "Your receipt is emailed", so this must be on. Check one past live payment with "Send receipt". |
-| 2 | Look at the banner on screen | You | While signed in as the subscribed test account, open `https://landoracle.ai/dashboard?checkout=success` and tell me what you see. |
-| 3 | Six open decisions in `docs/florida-review.md` | You and me | Answers so far. **1** hide the fake Contact Info box: agreed, not built yet (do it with the skip-trace branch). **2** export limits sidestepped through search: waiting for your answer (my suggestion: accept for launch, revisit with real customers). **3** duplicate-lead lock: production has 0 leads and 0 duplicates; migration 019 is written, apply to `app_prod` only with your OK. **4** cap polygon size with a tooltip: built. **5** leads and notes only for counties on the plan: built. **6** admins see each other's notes: fine for admins; make sure brokers do not once the broker role exists. Items 4 and 5 are on `fix/fl-review-followups`, unmerged. |
+| 2 | Look at the banner on screen | You | Checked as admin on 2026-11-29: an admin has no paid subscription, so it shows the fallback "Payment received. Your plan is still being set up…" (expected). The real banner needs an account with a subscription: check it in the stranger test (item 4). |
+| 3 | Six open decisions in `docs/florida-review.md` | You and me | **1** hide the fake Contact Info box: done (merged earlier as 457a216). **2** export limits sidestepped through search: you chose B, built and live (see Done). **3** duplicate-lead lock: production has 0 leads and 0 duplicates; migration 019 is written, apply to `app_prod` only with your OK (answer: yes or not yet). **4** cap polygon size with a tooltip: built on `fix/fl-review-followups`, unmerged. **5** leads and notes only for counties on the plan: built on `fix/fl-review-followups`, unmerged. **6** admins see each other's notes: fine for admins; make sure brokers do not once the broker role exists. |
 | 4 | Stranger test | You | Checklist is in `docs/demo-kit`. Someone who has never seen the product tries to sign up and search. |
-| 5 | Stripe business name | You | Settings, Business, Public details: public business name Fortune Oracle Media LLC. Receipts take it from there. |
 | 6 | Test cleanup in Stripe | You | Refund and cancel the test subscription on tatjana.vargas@gmail.com. Archive the test coupons and promo codes (Launch test 99, LAUNCHTEST99, LAUNCHTEST98). Leave FOUNDING40 alone, it is the real founder code. |
 | 7 | Test cleanup in `app_prod` | Me, with your OK | Three test accounts (support@fortuneoraclemedia.com, tatjana.vargas@gmail.com, one stray Clerk example user) and their county rows. Touches production data, so I wait for your explicit OK. |
 | 8 | Confirm admin list | You | Check whether Tatjana's email should be in `ADMIN_EMAILS`. She was created as a normal user. |
 | 9 | Untested live paths | You and me | Cancel, failed payment and plan change have not been tried against the live webhook. Try cancel from the Manage billing page at least once. |
-| 20 | Card statement name for the plans | You | In LIVE mode, set each Land Oracle plan **Product's** Statement descriptor to `FTN ORACLE LANDORACLE` (Product catalog, the product, Edit, Statement descriptor). Needs no code, applies to new signups, renewals and plan-change invoices. Without it subscriptions show the account default `FORTUNEORACLEMEDIA.COM`, which could cause disputes. |
-| 21 | Support email in Stripe | You | Settings, Business, Public details, Support email currently points to a personal Gmail. Change it to support@landoracle.ai (the address the site uses) after a test message to that inbox arrives and someone reads it. Otherwise use support@fortuneoraclemedia.com if monitored. Same item as 19 below. |
 
 ## B. Security cleanup, right after the above
 
@@ -50,7 +50,6 @@ State now: `main` is at 79d23a2. Production health check was ok on all four chec
 | 16 | Delete the orphan preview deployment `land-oracle-llheqff5a` | You | Vercel dashboard. It could not be cancelled from here. |
 | 17 | BatchData call, Monday 2026-11-30, 11:00 | You | Fill in the vendor table in `docs/vendor-call-checklist.md` during the call, then send notes so `docs/skip-trace-vendors.md` can be updated, including the corrected BatchData price (skip trace is a fixed subscription from about $2,000 a month; the earlier $1,000 a month figure was the property-data plan). Dealbreakers: monthly minimum, no resale permission, no storage permission. |
 | 18 | Tracerfy reply | You | Forward anything they send. Resale and caching need written permission. |
-| 19 | Support email choice | You | See item 21. |
 | 22 | Stripe webhook events for wallet refunds and disputes | You | Add `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed` to the existing webhook endpoint (Developers, Webhooks, the endpoint, Add events). Test mode first, then live. Not needed until the wallet goes live, but do it before then. |
 | 23 | County counts table refresh | Me | `public.county_parcel_counts` (67 counties, about 10.94 million parcels) was last refreshed 2026-11-25. A re-run was started 2026-11-28 and is slow on a cold cache; an earlier run dropped its connection and left the table intact. Check the result. |
 
@@ -76,4 +75,4 @@ Demo data: five fake wallet accounts (`seed-demo-*@example.invalid`) exist on th
 
 ## Suggested order
 
-Items 1 and 2 first (a few minutes). Then 3, 5 and 21, which can run in parallel, and 20 (live Product descriptors). Do 6 and 7 together once you are done testing with the test accounts. Item 9 before the first real customer if you can. If these pass, Florida is launchable. The wallet and skip trace work waits on Monday's BatchData call.
+Receipts, business name, support email and plan descriptors are done. Next: decision 3 (yes or not yet), then the stranger test (item 4, which also checks the real banner), then 6 and 7 together (test cleanup in Stripe and `app_prod`). Item 9 (cancel on the live webhook) before the first real customer if you can. After that, security cleanup (section B). If these pass, Florida is launchable. The wallet and skip trace work waits on Monday's BatchData call.
