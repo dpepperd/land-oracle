@@ -8,6 +8,8 @@ import { LIVE_COUNTIES, filterAllowedCounties } from '@/lib/counties';
 import { countyCode, countyName } from '@/lib/parcels/key';
 import { toCSV } from '@/lib/csv';
 import { cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
+import { exportNc } from '@/lib/ncSearch';
+import { exportTx } from '@/lib/txSearch';
 
 // CSV writing (with spreadsheet formula protection) is shared with the AI export: lib/csv.ts
 
@@ -21,14 +23,13 @@ export async function POST(request: Request) {
     const rawBody = await request.json();
     const body = exportSchema.parse(rawBody);
 
-    // CSV export for other states is not built yet: refuse clearly instead of exporting Florida data for a North Carolina search.
-    if (body.state && body.state !== 'FL') {
-      return NextResponse.json({ error: 'state_export_not_available', message: 'CSV export for this state is not available yet.' }, { status: 400 });
-    }
-
     // Same text-search rule as the screen's search: at least 3 characters (checked before any export row is counted).
     const idText = cleanSearchText(body.parcelId); const addrText = cleanSearchText(body.address);
     if (tooShort(idText) || (!idText && tooShort(addrText))) return NextResponse.json(TEXT_TOO_SHORT, { status: 400 });
+
+    // North Carolina and Texas pilots (admin-only) have their own export; everything below is Florida and is unchanged.
+    if (body.state === 'NC') return await exportNc(body, userId);
+    if (body.state === 'TX') return await exportTx(body, userId);
 
     const {
       counties,
