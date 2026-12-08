@@ -89,7 +89,7 @@ export default function ContactPage() {
                           type="text" 
                           id="firstName" 
                           required
-                          className="w-full px-4 py-2 rounded-lg border border-theme bg-theme-input text-theme-primary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                          className="w-full px-4 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                           placeholder="John"
                         />
                       </div>
@@ -99,7 +99,7 @@ export default function ContactPage() {
                           type="text" 
                           id="lastName" 
                           required
-                          className="w-full px-4 py-2 rounded-lg border border-theme bg-theme-input text-theme-primary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                          className="w-full px-4 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                           placeholder="Doe"
                         />
                       </div>
@@ -111,7 +111,7 @@ export default function ContactPage() {
                           type="email" 
                           id="email" 
                           required
-                          className="w-full px-4 py-2 rounded-lg border border-theme bg-theme-input text-theme-primary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+                          className="w-full px-4 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
                           placeholder="john@example.com"
                         />
                     </div>
@@ -122,7 +122,7 @@ export default function ContactPage() {
                         id="message" 
                         rows={4}
                         required
-                        className="w-full px-4 py-2 rounded-lg border border-theme bg-theme-input text-theme-primary focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none"
+                        className="w-full px-4 py-2 rounded-lg border border-zinc-300 bg-white text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none"
                         placeholder="How can we help you?"
                       />
                     </div>
