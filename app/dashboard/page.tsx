@@ -57,26 +57,43 @@ export default function Dashboard() {
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [isMobileResultsOpen, setIsMobileResultsOpen] = useState(false);
 
-  useEffect(() => {
-    // Fetch user tier info
-    if (userId) {
-      fetch('/api/user/counties')
-        .then(res => res.json())
-        .then(data => {
-           if (data.role) setUserRole(data.role); // Set Role
-           
-           if (data.selected) setUnlockedCounties(data.selected); // Set Unlocked Counties
+  // Loads the user's plan and unlocked counties. Runs on page load AND again whenever the counties
+  // change (the "Choose your counties" popup) or the tab regains focus, so a new subscriber never
+  // sees counties they just picked still locked.
+  const loadUserInfo = useCallback((trackLogin: boolean) => {
+    if (!userId) return;
+    fetch('/api/user/counties', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(data => {
+         if (data.role) setUserRole(data.role); // Set Role
 
-           setUserTier(uiTier(data.role, data.tier)); // admin or a paid plan (scout, pro, statewide, enterprise) = paid; everything else = free
+         if (data.selected) setUnlockedCounties(data.selected); // Set Unlocked Counties
 
-           // Analytics: Track Login
-           import('@/lib/analytics').then(({ trackLogin }) => {
-               trackLogin({ userId: userId, tier: data.tier });
+         setUserTier(uiTier(data.role, data.tier)); // admin or a paid plan (scout, pro, statewide, enterprise) = paid; everything else = free
+
+         if (trackLogin) {
+           // Analytics: Track Login (once per page load, not on refreshes)
+           import('@/lib/analytics').then(({ trackLogin: track }) => {
+               track({ userId: userId, tier: data.tier });
            });
-        })
-        .catch(err => console.error("Failed to fetch tier", err));
-    }
+         }
+      })
+      .catch(err => console.error("Failed to fetch tier", err));
   }, [userId]);
+
+  useEffect(() => {
+    loadUserInfo(true);
+    const refresh = () => loadUserInfo(false);
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('counties-updated', refresh);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('counties-updated', refresh);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [loadUserInfo]);
 
   // Ref to track the current abort controller
   const abortControllerRef = useRef<AbortController | null>(null);
