@@ -52,7 +52,7 @@ If an answer is slow or it says it stopped: "That means it hit its time limit: I
 ## Minute 8 to 9: export and plans
 
 1. Show **Export CSV** (Scout allows 1,000 rows a month, Pro and Statewide are unlimited). Open the file: it has what the screen shows.
-2. Show the pricing page: Scout 1 county, Pro 3 counties and the AI Analyst, Statewide all 67 counties and the AI Analyst. Extra counties are an add-on.
+2. Show the pricing page: Scout 5 counties, Pro 15 counties and the AI Analyst, Statewide all 67 counties and the AI Analyst. Extra counties are an add-on.
 
 ## Minute 9 to 10: the offer
 

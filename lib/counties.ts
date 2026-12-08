@@ -58,8 +58,8 @@ export const FLORIDA_REGIONS = {
 // Included counties per plan (add-ons raise a subscriber's allowance; see lib/plans.ts and users.county_allowance).
 export const TIER_QUOTAS = {
   free: 1,
-  scout: 1,
-  pro: 3,
+  scout: 5,
+  pro: 15,
   statewide: 67,
   enterprise: 67
 };

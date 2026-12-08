@@ -43,7 +43,7 @@ export function fallbackAnswer(message: string): string {
   const m = message.toLowerCase();
   const has = (...w: string[]) => w.some((x) => m.includes(x));
   if (has('county', 'counties')) {
-    return `Scout includes 1 county and Pro includes 3 (extra counties are $${ADDON.monthly}/mo each). Statewide covers all ${FLORIDA_COUNTY_COUNT} Florida counties.`;
+    return `Scout includes ${PLANS.scout.counties} counties and Pro includes ${PLANS.pro.counties} (extra counties are $${ADDON.monthly}/mo each). Statewide covers all ${FLORIDA_COUNTY_COUNT} Florida counties.`;
   }
   if (has('skip trac', 'skiptrac', 'postcard', 'direct mail', 'mailer', 'phone number', 'owner phone', 'owner email', 'contact info')) {
     return 'Skip tracing (owner phone numbers and emails) and postcards are planned for a future release and are not available yet, so I do not have a date or price. Today you can export your list to CSV and use your own mail or texting tools. Email ' + SUPPORT_EMAIL + ' to be told when they launch.';

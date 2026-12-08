@@ -8,7 +8,7 @@ A plain list for anyone showing or selling it. Written from the product as it st
 
 ## Coverage
 - **Florida only for customers.** All 67 counties are covered. North Carolina and Texas exist as admin-only previews and are not for sale.
-- **County plans limit which counties you can search.** Scout is 1 county, Pro is 3, Statewide is all 67. More counties can be added for an extra monthly fee.
+- **County plans limit which counties you can search.** Scout is 5 counties, Pro is 15, Statewide is all 67. More counties can be added for an extra monthly fee.
 
 ## Data limits
 - **Values are the county's assessed (just) values, not market values or asking prices.** They can be far from what a property would sell for.

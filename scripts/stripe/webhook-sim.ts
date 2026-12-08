@@ -35,7 +35,7 @@ function sub(status: string, items: any[], extra: any = {}) {
   await pool.query("INSERT INTO users (clerk_id, email, subscription_tier, role, stripe_customer_id) VALUES ($1, $2, 'free', 'user', $3)", [CLERK, `${CLERK}@example.invalid`, CUS]);
   try {
     // --- every tier, monthly + annual ---
-    for (const [plan, allow] of [['scout', 1], ['pro', 3], ['statewide', 67]] as const) {
+    for (const [plan, allow] of [['scout', 5], ['pro', 15], ['statewide', 67]] as const) {
       for (const iv of ['monthly', 'annual'] as const) {
         const r = await send('customer.subscription.updated', sub('active', [item(`${plan}_${iv}`)]));
         const u = await row();
@@ -48,31 +48,31 @@ function sub(status: string, items: any[], extra: any = {}) {
     // --- scout + 2 add-on counties ---
     await send('customer.subscription.updated', sub('active', [item('scout_monthly'), item('addon_county_monthly', 2)]));
     let u = await row();
-    check('scout + 2 add-on counties => allowance 3', u.t === 'scout' && u.a === 3, `allowance=${u.a}`);
-    await setCounties(['Clay', 'Duval', 'Nassau']);
-    check('scout allowance 3 keeps 3 selected counties', (await counties()) === 'Clay,Duval,Nassau');
+    check('scout + 2 add-on counties => allowance 7', u.t === 'scout' && u.a === 7, `allowance=${u.a}`);
+    await setCounties(['Clay', 'Duval', 'Nassau', 'Lee', 'Collier', 'Marion', 'Volusia']);
+    check('scout allowance 7 keeps 7 selected counties', (await counties()) === 'Clay,Duval,Nassau,Lee,Collier,Marion,Volusia');
     check('claimCounty beyond allowance is refused', (await ent.claimCounty(CLERK, 'Polk')).ok === false);
 
     // --- FOUNDING40 coupon (discount object present; entitlements unchanged) ---
     await send('customer.subscription.updated', sub('active', [item('pro_annual')], { discount: { coupon: { id: 'FOUNDING40', percent_off: 40, duration: 'forever' } } }));
     u = await row();
-    check('FOUNDING40-discounted pro subscription syncs normally', u.t === 'pro' && u.a === 3 && u.i === 'year');
+    check('FOUNDING40-discounted pro subscription syncs normally', u.t === 'pro' && u.a === 15 && u.i === 'year');
 
     // --- upgrade scout -> pro ---
     await send('customer.subscription.updated', sub('active', [item('scout_monthly')]));
     await send('customer.subscription.updated', sub('active', [item('pro_monthly')]));
     u = await row();
-    check('upgrade scout -> pro', u.t === 'pro' && u.a === 3 && u.r === false, `tier=${u.t} allowance=${u.a}`);
+    check('upgrade scout -> pro', u.t === 'pro' && u.a === 15 && u.r === false, `tier=${u.t} allowance=${u.a}`);
 
-    // --- downgrade pro (3 counties) -> scout: keep first 1, prompt re-pick ---
-    await setCounties(['Clay', 'Duval', 'Nassau']);
+    // --- downgrade pro (7 counties) -> scout (5): keep first 5, prompt re-pick ---
+    await setCounties(['Clay', 'Duval', 'Nassau', 'Lee', 'Collier', 'Marion', 'Volusia']);
     await send('customer.subscription.updated', sub('active', [item('scout_monthly')]));
     u = await row();
-    check('downgrade pro -> scout keeps FIRST county, flags re-pick', u.t === 'scout' && u.a === 1 && u.r === true && (await counties()) === 'Clay', `counties=${await counties()} repick=${u.r}`);
+    check('downgrade pro -> scout keeps FIRST 5 counties, flags re-pick', u.t === 'scout' && u.a === 5 && u.r === true && (await counties()) === 'Clay,Duval,Nassau,Lee,Collier', `counties=${await counties()} repick=${u.r}`);
     await ent.setCounties(CLERK, ['Duval']);
     u = await row();
     check('re-pick clears the flag and swaps county', u.r === false && (await counties()) === 'Duval');
-    check('re-pick over allowance is rejected', (await ent.setCounties(CLERK, ['Clay', 'Duval'])).ok === false);
+    check('re-pick over allowance is rejected', (await ent.setCounties(CLERK, ['Clay', 'Duval', 'Nassau', 'Lee', 'Collier', 'Marion'])).ok === false);
 
     // --- failed payment: access kept while past_due, then revoked when Stripe gives up ---
     await send('customer.subscription.updated', sub('active', [item('pro_monthly')]));

@@ -15,8 +15,8 @@ export interface Plan {
 }
 
 export const PLANS: Record<PlanId, Plan> = {
-  scout:     { id: 'scout',     name: 'Scout',     monthly: 79,  annual: 790,  counties: 1,     exportsPerMonth: 1000,        ai: false, addonAllowed: true },
-  pro:       { id: 'pro',       name: 'Pro',       monthly: 199, annual: 1990, counties: 3,     exportsPerMonth: 'unlimited', ai: true,  addonAllowed: true },
+  scout:     { id: 'scout',     name: 'Scout',     monthly: 79,  annual: 790,  counties: 5,     exportsPerMonth: 1000,        ai: false, addonAllowed: true },
+  pro:       { id: 'pro',       name: 'Pro',       monthly: 199, annual: 1990, counties: 15,    exportsPerMonth: 'unlimited', ai: true,  addonAllowed: true },
   statewide: { id: 'statewide', name: 'Statewide', monthly: 449, annual: 4490, counties: 'all', exportsPerMonth: 'unlimited', ai: true,  addonAllowed: false },
 };
 export const ADDON = { monthly: 39, annual: 390 };
