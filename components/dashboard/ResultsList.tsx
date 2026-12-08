@@ -8,6 +8,7 @@ interface ResultsListProps {
   totalCount: number;
   isLoading: boolean;
   onExport: () => void;
+  onExportLeads?: () => void; // exports only the parcels marked as leads (shown when at least one is marked)
   onMarkLead: (id: string) => void;
   onSelect: (parcel: any) => void;
   markingIds: string[];
@@ -21,6 +22,7 @@ export default function ResultsList({
   totalCount, 
   isLoading, 
   onExport,
+  onExportLeads,
   onMarkLead,
   onSelect,
   markingIds,
@@ -63,6 +65,17 @@ export default function ResultsList({
              </button>
            </>
         ) : (
+          <div className="flex items-center gap-2">
+          {onExportLeads && parcels.some((p) => p.is_lead) && (
+            <button
+              onClick={onExportLeads}
+              className="flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-md transition-colors"
+              title="Download only the parcels you marked as leads"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Export {parcels.filter((p) => p.is_lead).length} lead{parcels.filter((p) => p.is_lead).length === 1 ? '' : 's'}</span>
+            </button>
+          )}
           <button
             onClick={onExport}
             disabled={totalCount === 0 || isLoading}
@@ -71,6 +84,7 @@ export default function ResultsList({
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Export CSV</span>
           </button>
+          </div>
         )}
       </div>
 
