@@ -7,13 +7,13 @@ import { buildBillingSummary } from '../../lib/billing-summary';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`); };
-const row = (o: any = {}) => ({ subscription_tier: 'scout', subscription_status: 'active', plan_interval: 'month', county_allowance: 1, current_period_end: '2026-12-26T16:16:00.000Z', cancel_at_period_end: false, email: 'a@example.invalid', ...o });
+const row = (o: any = {}) => ({ subscription_tier: 'scout', subscription_status: 'active', plan_interval: 'month', county_allowance: 5, current_period_end: '2026-12-26T16:16:00.000Z', cancel_at_period_end: false, email: 'a@example.invalid', ...o });
 
 (async () => {
   let s = buildBillingSummary(row(), ['Clay']);
-  check('scout monthly: active, plan name, interval, renewal date, 1 county, 1000 exports, no AI', s.active && s.plan?.name === 'Scout' && s.interval === 'month' && s.renewsOn === '2026-12-26T16:16:00.000Z' && s.allowance === 1 && s.exportsPerMonth === 1000 && s.aiAnalyst === false);
-  s = buildBillingSummary(row({ subscription_tier: 'pro', plan_interval: 'year', county_allowance: 5 }), []);
-  check('pro yearly with 2 add-on counties: allowance 5, unlimited exports, AI included', s.active && s.interval === 'year' && s.allowance === 5 && s.exportsPerMonth === 'unlimited' && s.aiAnalyst === true);
+  check('scout monthly: active, plan name, interval, renewal date, 5 counties, 1000 exports, no AI', s.active && s.plan?.name === 'Scout' && s.interval === 'month' && s.renewsOn === '2026-12-26T16:16:00.000Z' && s.allowance === 5 && s.exportsPerMonth === 1000 && s.aiAnalyst === false);
+  s = buildBillingSummary(row({ subscription_tier: 'pro', plan_interval: 'year', county_allowance: 17 }), []);
+  check('pro yearly with 2 add-on counties: allowance 17, unlimited exports, AI included', s.active && s.interval === 'year' && s.allowance === 17 && s.exportsPerMonth === 'unlimited' && s.aiAnalyst === true);
   s = buildBillingSummary(row({ subscription_tier: 'statewide', county_allowance: 67 }), 'all');
   check('statewide: allowance null, counties all', s.active && s.allowance === null && s.counties === 'all');
   for (const st of ['active', 'trialing', 'past_due']) check(`status ${st} counts as active`, buildBillingSummary(row({ subscription_status: st }), []).active === true);

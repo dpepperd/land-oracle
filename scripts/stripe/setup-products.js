@@ -16,8 +16,8 @@ const stripe = new Stripe(KEY);
 
 // Keep in sync with lib/plans.ts
 const PRODUCTS = [
-  { plan: 'scout',        name: 'Land Oracle Scout',     desc: '1 Florida county, 1,000 exports/month', monthly: 7900,  annual: 79000 },
-  { plan: 'pro',          name: 'Land Oracle Pro',       desc: '3 Florida counties, unlimited exports, AI assistant', monthly: 19900, annual: 199000 },
+  { plan: 'scout',        name: 'Land Oracle Scout',     desc: '5 Florida counties, 1,000 exports/month', monthly: 7900,  annual: 79000 },
+  { plan: 'pro',          name: 'Land Oracle Pro',       desc: '15 Florida counties, unlimited exports, AI assistant', monthly: 19900, annual: 199000 },
   { plan: 'statewide',    name: 'Land Oracle Statewide', desc: 'All 67 Florida counties, unlimited exports, AI assistant', monthly: 44900, annual: 449000 },
   { plan: 'addon_county', name: 'Additional County',     desc: 'Extra county for Scout or Pro (quantity-based add-on)', monthly: 3900,  annual: 39000 },
 ];
