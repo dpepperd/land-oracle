@@ -341,6 +341,8 @@ export default function MapView({
   // Drawing Tool State (Spatial Search)
   const [isDrawing, setIsDrawing] = useState(false);
   const [drawPoints, setDrawPoints] = useState<any[]>([]);
+  // Where the map was just before the user started drawing, so Clear Shape can put it back there.
+  const viewBeforeDrawRef = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null);
   useEffect(() => { if (clearShapeSignal > 0) { setDrawPoints([]); setIsDrawing(false); } }, [clearShapeSignal]);
   // Fly to the chosen state when it changes (not on first load, which keeps the existing Florida start)
   // County appraiser link: Florida only for now (never reuse a Florida county's link for a North Carolina parcel with the same county name)
@@ -1053,6 +1055,11 @@ export default function MapView({
               <div className="pointer-events-auto flex gap-2 bg-white dark:bg-slate-800 p-1 rounded-full shadow-lg border border-gray-200 dark:border-gray-700">
                  <button
                      onClick={() => {
+                         const m = mapRef.current;
+                         if (m) {
+                             const c = m.getCenter();
+                             viewBeforeDrawRef.current = { center: [c.lng, c.lat], zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() };
+                         }
                          setIsDrawing(true);
                          setDrawPoints([]); // Reset
                      }}
@@ -1154,6 +1161,10 @@ export default function MapView({
                              // Send undefined shape and empty bounds to reset filter
                              onSearchArea([0, 0, 0, 0], undefined);
                          }
+
+                         // Put the map back where it was before the shape was drawn
+                         const v = viewBeforeDrawRef.current;
+                         if (v) mapRef.current?.flyTo({ center: v.center, zoom: v.zoom, bearing: v.bearing, pitch: v.pitch, duration: 1200 });
                      }}
                      className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 rounded-full shadow-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 transition-all font-semibold text-sm group"
                   >
