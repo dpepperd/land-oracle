@@ -938,7 +938,7 @@ export default function FilterSidebar({
         </div>
       </div>
 
-      <div className="mt-auto space-y-3 pt-4 border-t border-theme">
+      <div className="mt-auto space-y-3 pt-4 border-t border-theme sticky bottom-0 -mx-4 -mb-4 px-4 pb-4 bg-theme-sidebar z-10">
         <button
           onClick={handleApply}
           className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow-sm transition-colors"

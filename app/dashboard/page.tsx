@@ -98,10 +98,27 @@ export default function Dashboard() {
   // Ref to track the current abort controller
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  // A search needs something to look at: a county, a drawn area, a parcel ID or an address. With none of those the old
+  // behaviour was to pull the first 1,000 parcels of the whole state, which took about 30 seconds and showed a random scatter.
+  const hasScope = (filters.counties?.length || 0) > 0 || !!searchArea || !!String((filters as any).parcelId || '').trim() || !!String((filters as any).address || '').trim();
+
   const fetchData = useCallback(async () => {
     // Cancel previous request if exists
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+
+    // Nothing to search yet: show the empty start screen and do not call the server.
+    if (!hasScope) {
+      setIsLoading(false);
+      setSearchError(null);
+      setSearchNotice(null);
+      setAiResults(null);
+      setParcels([]);
+      setGeojson({ type: 'FeatureCollection', features: [] });
+      setTotalCount(0);
+      return;
     }
 
     // Create new controller
@@ -164,7 +181,7 @@ export default function Dashboard() {
         abortControllerRef.current = null;
       }
     }
-  }, [filters, searchArea, searchState]);
+  }, [filters, searchArea, searchState, hasScope]);
 
   // Debounce effect? Or simple effect.
   useEffect(() => {
@@ -336,9 +353,9 @@ export default function Dashboard() {
         <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : 'North Carolina'} pilot (admins only). {searchState === 'TX' ? TX_CREDIT : NC_CREDIT}</div>
       )}
 
-      {!aiResults && totalCount > 0 && !(filters as any).counties?.length && !searchArea && !(filters as any).parcelId && !(filters as any).address && (
-        <div className="bg-amber-100 text-amber-900 px-6 py-2 shadow text-sm">
-          No county or drawn area is selected, so this shows the first {totalCount.toLocaleString()} matches across the whole state. Pick a county or draw an area to narrow it down.
+      {!aiResults && !hasScope && (
+        <div className="bg-blue-100 text-blue-900 px-6 py-2 shadow text-sm">
+          Pick a county in the Filters and click Apply Filters, or draw an area on the map, to start searching parcels.
         </div>
       )}
 
@@ -465,6 +482,7 @@ export default function Dashboard() {
                 />
             ) : (
                 <ResultsList 
+                  emptyMessage={!hasScope && !aiResults ? 'Pick a county on the left and click Apply Filters, or draw an area on the map, to see parcels here.' : undefined}
                   parcels={parcels}
                   totalCount={totalCount}
                   isLoading={isLoading}
