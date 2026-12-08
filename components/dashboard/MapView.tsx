@@ -11,7 +11,7 @@ import Map, {
   GeolocateControl,
   MapRef
 } from 'react-map-gl/mapbox';
-import { Layers, X, Ruler, Edit2, CheckCircle2, ScanSearch, Eye, EyeOff, Database, Droplets } from 'lucide-react';
+import { Layers, X, Ruler, Home, Edit2, CheckCircle2, ScanSearch, Eye, EyeOff, Database, Droplets } from 'lucide-react';
 
 
 import ConfirmModal from './ConfirmModal';
@@ -1166,6 +1166,15 @@ export default function MapView({
 
       {/* Measure Tool Control - Keep separate */}
       <div className="absolute top-48 right-3 z-10 flex flex-col gap-2">
+         {/* Reset the camera to the whole-state view (does not touch filters or results) */}
+         <button
+            onClick={() => mapRef.current?.flyTo({ center: [initialViewState.longitude, initialViewState.latitude], zoom: initialViewState.zoom, bearing: 0, pitch: 0, duration: 1200 })}
+            className="p-2 rounded-md shadow-lg transition-colors border bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-slate-700"
+            title="Reset map view (zoom out to all of Florida)"
+            aria-label="Reset map view"
+         >
+            <Home className="w-5 h-5" />
+         </button>
          <button
             onClick={() => {
                 setIsMeasureMode(!isMeasureMode);
