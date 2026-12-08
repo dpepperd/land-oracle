@@ -39,7 +39,7 @@ export default function CountyPickerModal() {
   const save = async () => {
     setBusy(true); setError(null);
     const res = await setCountiesAction(selected);
-    if (res.success) { setOpen(false); router.refresh(); } else { setError(res.error || 'Could not save your counties.'); setBusy(false); }
+    if (res.success) { setOpen(false); window.dispatchEvent(new Event('counties-updated')); router.refresh(); } else { setError(res.error || 'Could not save your counties.'); setBusy(false); }
   };
 
   if (!open) return null;
