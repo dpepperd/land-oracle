@@ -186,6 +186,8 @@ export default function FilterSidebar({
   const [localParcelId, setLocalParcelId] = useState(filters.parcelId || '');
   const [localAddress, setLocalAddress] = useState(filters.address || ''); // New Local State
   const [countySearch, setCountySearch] = useState('');
+  // Florida: show only the counties this account can search; the full list (locked ones show a lock) is one click away.
+  const [showAllCounties, setShowAllCounties] = useState(false);
   const [landUseSearch, setLandUseSearch] = useState('');
 
   // KEY FIX: Sync with parent AND auto-apply when spatial shape changes
@@ -593,8 +595,9 @@ export default function FilterSidebar({
              />
           </div>
 
-          <div className="h-40 overflow-y-auto border border-theme rounded p-2 bg-theme-input shadow-sm">
+          <div className="max-h-40 overflow-y-auto border border-theme rounded p-2 bg-theme-input shadow-sm">
             {(searchState === 'NC' ? NC_COUNTY_NAMES : searchState === 'TX' ? TX_COUNTY_NAMES : FLORIDA_COUNTIES)
+              .filter(c => isPilotState(searchState) || showAllCounties || c === 'Baker' || unlockedCounties.includes(c))
               .filter(c => c.toLowerCase().includes(countySearch.toLowerCase()))
               .map(county => {
               const isLocked = !isPilotState(searchState) && county !== 'Baker' && !unlockedCounties.includes(county);
@@ -636,6 +639,15 @@ export default function FilterSidebar({
               );
             })}
           </div>
+          {!isPilotState(searchState) && FLORIDA_COUNTIES.length > Math.max(unlockedCounties.length, 1) && (
+            <button
+              type="button"
+              onClick={() => setShowAllCounties(v => !v)}
+              className="mt-1 text-xs text-blue-400 hover:text-blue-300 underline"
+            >
+              {showAllCounties ? 'Show only my counties' : `Show all ${FLORIDA_COUNTIES.length} counties`}
+            </button>
+          )}
         </div>
 
         {isPilotState(searchState) && (
