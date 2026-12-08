@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 const faqs = [
   {
     question: "What counties do you cover?",
-    answer: "All 67 Florida counties are live, using the 2026 Florida Department of Revenue tax roll. Your plan decides how many counties you can search: Scout includes 1, Pro includes 3, and Statewide includes all 67. You can add counties to Scout and Pro."
+    answer: "All 67 Florida counties are live, using the 2026 Florida Department of Revenue tax roll. Your plan decides how many counties you can search: Scout includes 5, Pro includes 15, and Statewide includes all 67. You can add counties to Scout and Pro."
   },
   {
     question: "What types of properties are included?",
