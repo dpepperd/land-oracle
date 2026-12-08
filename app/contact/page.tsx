@@ -9,7 +9,11 @@ export default function ContactPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate form submission
+    // There is no mail service wired up yet, so open the visitor's email app with the message ready to send to support.
+    const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value.trim() ?? "";
+    const name = `${val("firstName")} ${val("lastName")}`.trim();
+    const body = `${val("message")}\n\n${name}\n${val("email")}`;
+    window.location.href = `mailto:support@landoracle.ai?subject=${encodeURIComponent(`Message from ${name}`)}&body=${encodeURIComponent(body)}`;
     setSubmitted(true);
   };
 
@@ -67,8 +71,8 @@ export default function ContactPage() {
                     <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 dark:bg-green-800 rounded-full mb-4">
                       <Send className="w-8 h-8 text-green-600 dark:text-green-400" />
                     </div>
-                    <h3 className="text-xl font-bold text-green-800 dark:text-green-300 mb-2">Message Sent!</h3>
-                    <p className="text-green-700 dark:text-green-400">Thanks for reaching out. We'll get back to you shortly.</p>
+                    <h3 className="text-xl font-bold text-green-800 dark:text-green-300 mb-2">Almost done: send the email</h3>
+                    <p className="text-green-700 dark:text-green-400">Your email app should have opened with your message ready. Press Send there. If nothing opened, email us directly at support@landoracle.ai.</p>
                     <button 
                       onClick={() => setSubmitted(false)}
                       className="mt-6 px-4 py-2 text-sm font-medium text-green-700 hover:text-green-800 dark:text-green-400 hover:underline"
