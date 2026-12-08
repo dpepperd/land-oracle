@@ -13,6 +13,7 @@ interface ResultsListProps {
   markingIds: string[];
   userTier?: 'demo' | 'paid';
   onUpsell: () => void; // Shared callback
+  emptyMessage?: string; // shown instead of "no parcels found" before any search has been asked for
 }
 
 export default function ResultsList({ 
@@ -24,7 +25,8 @@ export default function ResultsList({
   onSelect,
   markingIds,
   userTier = 'demo',
-  onUpsell
+  onUpsell,
+  emptyMessage
 }: ResultsListProps) {
   // const [showUpsell, setShowUpsell] = useState(false); // Removed local state
   
@@ -79,7 +81,7 @@ export default function ResultsList({
           </div>
         ) : parcels.length === 0 ? (
           <div className="text-center py-10 text-theme-secondary">
-            No parcels found matching your criteria.
+            {emptyMessage ?? 'No parcels found matching your criteria.'}
           </div>
         ) : (
           parcels.map((parcel) => (
