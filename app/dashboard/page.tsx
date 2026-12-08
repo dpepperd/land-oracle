@@ -257,19 +257,20 @@ export default function Dashboard() {
     setSearchError(null);
   };
 
-  const handleExport = async () => {
+  const handleExport = async (leadKeys?: string[]) => {
     if (isPilotState(searchState)) { alert(`CSV export for ${searchState === 'TX' ? 'Texas' : 'North Carolina'} is not available yet.`); return; }
     // While the AI Analyst's parcels are on screen, export exactly those parcels (not the last filter search).
-    const exportingAi = !!aiResults;
+    const exportingLeads = Array.isArray(leadKeys);
+    const exportingAi = !exportingLeads && !!aiResults;
     try {
-      const res = await fetch(exportingAi ? '/api/assistant/export' : '/api/parcels/export', {
+      const res = await fetch(exportingAi || exportingLeads ? '/api/assistant/export' : '/api/parcels/export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(exportingAi ? { keys: parcels.map((p: any) => p.parcel_key).filter(Boolean).slice(0, 60) } : withArea(filters, searchArea))
+        body: JSON.stringify(exportingLeads ? { keys: leadKeys!.slice(0, 60) } : exportingAi ? { keys: parcels.map((p: any) => p.parcel_key).filter(Boolean).slice(0, 60) } : withArea(filters, searchArea))
       });
       
       if (!res.ok) {
-        if (exportingAi) {
+        if (exportingAi || exportingLeads) {
           const j = await res.json().catch(() => ({}));
           alert(j.message || 'Failed to export data');
           return;
@@ -281,7 +282,7 @@ export default function Dashboard() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${exportingAi ? 'ai_parcels' : 'parcels'}_export_${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = `${exportingLeads ? 'leads' : exportingAi ? 'ai_parcels' : 'parcels'}_export_${new Date().toISOString().split('T')[0]}.csv`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -515,7 +516,8 @@ export default function Dashboard() {
                   parcels={parcels}
                   totalCount={totalCount}
                   isLoading={isLoading}
-                  onExport={handleExport}
+                  onExport={() => void handleExport()}
+                  onExportLeads={() => void handleExport(parcels.filter((p: any) => p.is_lead && p.parcel_key).map((p: any) => p.parcel_key))}
                   onMarkLead={handleMarkLead}
                   onSelect={handleParcelSelect}
                   markingIds={markingIds}
