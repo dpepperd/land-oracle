@@ -100,6 +100,11 @@ export default function Dashboard() {
 
   // A search needs something to look at: a county, a drawn area, a parcel ID or an address. With none of those the old
   // behaviour was to pull the first 1,000 parcels of the whole state, which took about 30 seconds and showed a random scatter.
+  // Clearing a drawn shape removes only the shape. It must NOT silently rerun a (possibly county-wide) search with the
+  // leftover filters, so the next search waits for the user to click Apply Filters or draw again.
+  const skipNextSearchRef = useRef(false);
+  const [areaCleared, setAreaCleared] = useState(false);
+
   const hasScope = (filters.counties?.length || 0) > 0 || !!searchArea || !!String((filters as any).parcelId || '').trim() || !!String((filters as any).address || '').trim();
 
   const fetchData = useCallback(async () => {
@@ -108,6 +113,20 @@ export default function Dashboard() {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
+
+    // The shape was just cleared: empty the shape's results and wait for the user instead of searching again.
+    if (skipNextSearchRef.current) {
+      skipNextSearchRef.current = false;
+      setIsLoading(false);
+      setSearchError(null);
+      setSearchNotice(null);
+      setAiResults(null);
+      setParcels([]);
+      setGeojson({ type: 'FeatureCollection', features: [] });
+      setTotalCount(0);
+      return;
+    }
+    setAreaCleared(false);
 
     // Nothing to search yet: show the empty start screen and do not call the server.
     if (!hasScope) {
@@ -353,6 +372,12 @@ export default function Dashboard() {
         <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : 'North Carolina'} pilot (admins only). {searchState === 'TX' ? TX_CREDIT : NC_CREDIT}</div>
       )}
 
+      {!aiResults && hasScope && areaCleared && (
+        <div className="bg-blue-100 text-blue-900 px-6 py-2 shadow text-sm">
+          Shape cleared. Click Apply Filters to search with your current filters, or draw a new area.
+        </div>
+      )}
+
       {!aiResults && !hasScope && (
         <div className="bg-blue-100 text-blue-900 px-6 py-2 shadow text-sm">
           Pick a county in the Filters and click Apply Filters, or draw an area on the map, to start searching parcels.
@@ -418,7 +443,11 @@ export default function Dashboard() {
               focusState={searchState}
               onSearchArea={(bounds, shape) => {
                   if (shape) setSearchArea({ shape, bounds: [bounds[0], bounds[1], bounds[2], bounds[3]] });
-                  else setSearchArea(null); // Clear Shape
+                  else {
+                    // Clear Shape: remove the shape only, and do not search again by itself
+                    if (searchArea) { skipNextSearchRef.current = true; setAreaCleared(true); }
+                    setSearchArea(null);
+                  }
               }}
             />
             {/* Mobile Floating Controls */}
@@ -482,7 +511,7 @@ export default function Dashboard() {
                 />
             ) : (
                 <ResultsList 
-                  emptyMessage={!hasScope && !aiResults ? 'Pick a county on the left and click Apply Filters, or draw an area on the map, to see parcels here.' : undefined}
+                  emptyMessage={!aiResults ? (!hasScope ? 'Pick a county on the left and click Apply Filters, or draw an area on the map, to see parcels here.' : areaCleared ? 'Shape cleared. Click Apply Filters to search with your current filters, or draw a new area.' : undefined) : undefined}
                   parcels={parcels}
                   totalCount={totalCount}
                   isLoading={isLoading}
