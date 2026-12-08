@@ -31,6 +31,7 @@ const isPublicApi = createRouteMatcher([
   "/api/parcels/stats",
   "/api/health", // uptime monitor: reports only ok/fail per table
   "/api/chat", // public site chatbot: static product facts only, no user data
+  "/api/contact", // public contact form: forwards a message to our n8n workflow, no user data
 ]);
 
 // The public /territories page reads the guest branch of this endpoint

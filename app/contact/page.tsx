@@ -7,14 +7,31 @@ import { useState } from "react";
 export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // There is no mail service wired up yet, so open the visitor's email app with the message ready to send to support.
-    const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value.trim() ?? "";
-    const name = `${val("firstName")} ${val("lastName")}`.trim();
-    const body = `${val("message")}\n\n${name}\n${val("email")}`;
-    window.location.href = `mailto:support@landoracle.ai?subject=${encodeURIComponent(`Message from ${name}`)}&body=${encodeURIComponent(body)}`;
-    setSubmitted(true);
+    setError('');
+    const val = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value.trim() ?? '';
+    const payload = { firstName: val('firstName'), lastName: val('lastName'), email: val('email'), message: val('message'), website: val('website') };
+    setSending(true);
+    try {
+      const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (res.ok) { setSubmitted(true); return; }
+      if (res.status === 400 || res.status === 429) { setError((await res.json().catch(() => null))?.error || 'Please check your message and try again.'); return; }
+      throw new Error('send failed');
+    } catch {
+      // Sending is down: fall back to the visitor's email app so the message is not lost.
+      const name = `${payload.firstName} ${payload.lastName}`.trim();
+      window.location.href = `mailto:support@landoracle.ai?subject=${encodeURIComponent(`Message from ${name}`)}&body=${encodeURIComponent(`${payload.message}
+
+${name}
+${payload.email}`)}`;
+      setError('We could not send that automatically, so we opened your email app instead. You can also email support@landoracle.ai directly.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -71,8 +88,8 @@ export default function ContactPage() {
                     <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 dark:bg-green-800 rounded-full mb-4">
                       <Send className="w-8 h-8 text-green-600 dark:text-green-400" />
                     </div>
-                    <h3 className="text-xl font-bold text-green-800 dark:text-green-300 mb-2">Almost done: send the email</h3>
-                    <p className="text-green-700 dark:text-green-400">Your email app should have opened with your message ready. Press Send there. If nothing opened, email us directly at support@landoracle.ai.</p>
+                    <h3 className="text-xl font-bold text-green-800 dark:text-green-300 mb-2">Message sent</h3>
+                    <p className="text-green-700 dark:text-green-400">Thanks for reaching out. We'll get back to you shortly.</p>
                     <button 
                       onClick={() => setSubmitted(false)}
                       className="mt-6 px-4 py-2 text-sm font-medium text-green-700 hover:text-green-800 dark:text-green-400 hover:underline"
@@ -82,6 +99,7 @@ export default function ContactPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-6">
+                    <input type="text" id="website" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
                     <div className="grid grid-cols-2 gap-6">
                       <div className="space-y-2">
                         <label htmlFor="firstName" className="text-sm font-medium text-theme-secondary">First Name</label>
@@ -127,11 +145,13 @@ export default function ContactPage() {
                       />
                     </div>
 
+                    {error && <p className="text-sm text-red-500">{error}</p>}
                     <button 
                       type="submit"
+                      disabled={sending}
                       className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 shadow-lg shadow-blue-900/20"
                     >
-                      Send Message
+                      {sending ? 'Sending...' : 'Send Message'}
                     </button>
                   </form>
                 )}
