@@ -7,6 +7,7 @@
 // "standalone" prop) in its own browser window; the chat is handed over through localStorage, and "show on map" is relayed back to the
 // dashboard window through a BroadcastChannel.
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { citedParcelKeys } from '@/lib/ai/cited';
 import { useAuth } from '@clerk/nextjs';
 import { usePathname, useRouter } from 'next/navigation';
 import { X, Send, Bot, User, Loader2, Search, MapPin, Sparkles, Maximize2, Minimize2, ExternalLink } from 'lucide-react';
@@ -208,17 +209,22 @@ export default function AssistantPanel({ standalone = false }: { standalone?: bo
         patch((m) => ({ ...m, error: true, text: j.message || (res.status === 401 ? 'Please sign in to use the assistant.' : 'The assistant is unavailable right now.') }));
         return;
       }
+      let answerText = ''; let searchKeys: string[] = [];
       const { finished, stalled } = await readAssistantStream(res.body.getReader(), (ev: any) => {
-        if (ev.type === 'text') patch((m) => ({ ...m, text: m.text + ev.delta }));
+        if (ev.type === 'text') { answerText += ev.delta; patch((m) => ({ ...m, text: m.text + ev.delta })); }
         else if (ev.type === 'tool_use') patch((m) => ({ ...m, tools: [...(m.tools ?? []), { id: ev.id, name: ev.name, done: false }] }));
         else if (ev.type === 'tool_result') {
           patch((m) => ({ ...m, tools: (m.tools ?? []).map((t) => (t.id === ev.id ? { ...t, done: true, ok: ev.ok, summary: ev.summary } : t)) }));
           if (ev.keys?.length) setKnown((prev) => new Set([...prev, ...ev.keys]));
-          if (ev.ok && ev.keys?.length && (ev.name === 'search_parcels' || ev.name === 'get_comps')) { lastKeys.current = ev.keys; showKeys(ev.keys); }
+          if (ev.ok && ev.keys?.length && (ev.name === 'search_parcels' || ev.name === 'get_comps')) { searchKeys = ev.keys; lastKeys.current = ev.keys; }
         } else if (ev.type === 'cost') patch((m) => ({ ...m, cost: ev.usd }));
         else if (ev.type === 'notice') patch((m) => ({ ...m, text: m.text + `\n\n_${ev.message}_` }));
         else if (ev.type === 'error') patch((m) => ({ ...m, error: true, text: (m.text ? m.text + '\n\n' : '') + ev.message }));
       }, { abort: () => ac.abort() }); // the helper (lib/ai/clientStream.ts, tested) gives up if the server goes quiet for 100 s
+      // Map: show only the parcels the answer cites. If it cites none (a summary answer), show what the search found.
+      const cited = citedParcelKeys(answerText);
+      const toShow = cited.length ? cited : searchKeys;
+      if (toShow.length) { lastKeys.current = toShow; showKeys(toShow); }
       // Quiet for too long, or the stream closed without the server's final event (e.g. the platform's time limit): say so instead of leaving a half answer.
       if (stalled || (!finished && !ac.signal.aborted)) patch((m) => ({ ...m, error: true, text: (m.text ? m.text + '\n\n' : '') + SLOW_MESSAGE }));
     } catch (e: any) {
