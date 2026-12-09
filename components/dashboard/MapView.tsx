@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, useEffect, useMemo } from 'react';
+import { describeAddress } from '@/lib/propertyAddress';
 import Map, { 
   Source, 
   Layer, 
@@ -828,9 +829,15 @@ export default function MapView({
 
              <div className="mt-3">
                <div className="font-bold text-gray-900 text-xs mb-0.5">Property Address:</div>
-               <div className="text-gray-600 text-xs uppercase">
-                   {popupInfo.properties.property_address || 'N/A'}
-               </div>
+               {(() => {
+                 const a = describeAddress(popupInfo.properties.property_address, popupInfo.properties.address_no_number);
+                 return (
+                   <>
+                     <div className="text-gray-600 text-xs uppercase">{a.text}</div>
+                     {a.note && <div className="text-gray-400 text-[11px] mt-0.5">{a.note}</div>}
+                   </>
+                 );
+               })()}
              </div>
 
              {/* Recent qualified sales (DOR SDF, 2026 roll) */}
