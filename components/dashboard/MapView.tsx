@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useEffect, useMemo } from 'react';
-import { describeAddress } from '@/lib/propertyAddress';
+import { describeAddress, mapLinkFor } from '@/lib/propertyAddress';
 import Map, { 
   Source, 
   Layer, 
@@ -835,6 +835,15 @@ export default function MapView({
                    <>
                      <div className="text-gray-600 text-xs uppercase">{a.text}</div>
                      {a.note && <div className="text-gray-400 text-[11px] mt-0.5">{a.note}</div>}
+                     {(() => {
+                       const m = mapLinkFor(popupInfo.properties.flood_lat ?? popupInfo.properties.latitude, popupInfo.properties.flood_lon ?? popupInfo.properties.longitude);
+                       return m ? (
+                         <div className="text-[11px] mt-1">
+                           <span className="text-gray-500">{m.label}</span>{' '}
+                           <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">View on map</a>
+                         </div>
+                       ) : null;
+                     })()}
                    </>
                  );
                })()}
