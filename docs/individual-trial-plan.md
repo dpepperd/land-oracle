@@ -4,8 +4,8 @@ Branch `feat/individual-trial`. Built 2026-12-08. Not merged. Off by default: no
 
 ## What it does
 - Scout and Pro, monthly billing only. Statewide and annual are never trialled.
-- Pricing page shows, under the normal Get button, an unticked box with the exact wording the person agrees to (plan, first charge date, monthly price, cancel any time) and a "Start 7-day trial (card required)" button that stays disabled until the box is ticked.
-- Stripe Checkout shows "7 days free, then $X per month starting [date]", "Total due today $0.00", and the same wording (card on file, agree to subscribe after 7 days) next to the Start trial button. Card is always required. If no card, the trial cancels instead of charging.
+- Pricing page shows, under the normal Get button, an unticked box with the exact wording the person agrees to (plan, first charge date, monthly price, cancel any time) and a "Subscribe: first 7 days free" button that stays disabled until the box is ticked.
+- Stripe Checkout shows "7 days free, then $X per month starting [date]", "Total due today $0.00", and the same wording (subscribing today, first 7 days free, first payment on the date shown) next to the Start trial button. Card is always required. If no card, the trial cancels instead of charging.
 - The wording, its version (`trial-v1`) and the time are stored on the Stripe Checkout Session metadata.
 - One trial per person: refused if the Stripe customer, or any Stripe customer with the same email, has ever had a subscription. Not caught: a different email address (such as a Gmail plus-address). Next step if abused: compare card fingerprints.
 - Trial accounts are limited so the trial cannot be used to copy data and cancel: CSV export 100 rows for the trial (Scout normally 1,000 a month), search 1,000 rows a day (Scout 5,000).

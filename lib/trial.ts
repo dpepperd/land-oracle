@@ -22,7 +22,7 @@ export const formatChargeDate = (d: Date) => d.toLocaleDateString('en-US', { yea
 export function consentText(plan: PlanId, chargeDate: Date, addonCounties = 0, addonMonthly = 0): string {
   const price = PLANS[plan].monthly + addonCounties * addonMonthly;
   const date = formatChargeDate(chargeDate);
-  return `I understand this 7-day free trial needs a card on file, and I agree to subscribe to ${PLANS[plan].name} after the 7 days. On ${date} my card will be charged $${price}/month (before any promo code), and every month after that until I cancel. I can cancel any time in my account before ${date} and pay nothing.`;
+  return `I am subscribing to ${PLANS[plan].name} today, and my first 7 days are free. On ${date} my card will be charged $${price}/month (before any promo code), and every month after that until I cancel. I can cancel any time before ${date} and pay nothing.`;
 }
 
 /** Trial accounts get tighter limits so the trial cannot be used to copy data and cancel. */
