@@ -133,7 +133,7 @@ export default function TermsPage() {
             </p>
             <h3 className="text-xl font-semibold text-white mt-6 mb-2">First 7 days free</h3>
             <p className="text-slate-400 leading-relaxed">
-              Where offered, a new customer may subscribe to the Scout or Pro monthly plan with the first 7 days free. When you subscribe, you agree that your payment method will be charged the then-current monthly price on the first day after the 7 days, and every month after that until you cancel. Your payment details are held by our payment processor, Stripe, not by Land Oracle. You may cancel any time before the first charge in Manage Billing and pay nothing. One free period per customer. During the free period, exports and daily search results are limited, and we may end a free period that is being used to copy data in bulk. Refunds after the free period follow our Refund Policy.
+              Where offered, a new customer may subscribe to the Scout or Pro monthly plan with the first 7 days free. When you subscribe, you agree that your payment method will be charged the then-current monthly price on the first day after the 7 days, and every month after that until you cancel. Your payment details are held by our payment processor, Stripe, not by Land Oracle. Your bank may show a small temporary pending authorization when your card is verified. It is not a charge, and it drops off on its own. You may cancel any time before the first charge in Manage Billing and pay nothing. One free period per customer. During the free period, exports and daily search results are limited, and we may end a free period that is being used to copy data in bulk. Refunds after the free period follow our Refund Policy.
             </p>
           </section>
 

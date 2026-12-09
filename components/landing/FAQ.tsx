@@ -18,6 +18,10 @@ const faqs = [
     answer: "Not yet. Owner names and mailing addresses come from public tax records, so you can mail owners today. Phone and email lookups (skip tracing) are planned but not available yet."
   },
   {
+    question: "Is there a free trial?",
+    answer: "Yes. New customers can subscribe to Scout or Pro (monthly) and get the first 7 days free. Nothing is charged today, your first payment is on day 8, and you can cancel any time before then and pay nothing. Your card is entered on Stripe's secure page. Your bank may show a small temporary pending authorization when your card is verified. It is not a charge, and it drops off on its own."
+  },
+  {
     question: "Is there a free plan?",
     answer: "Yes. A free account lets you explore the map and see parcel details in one county. CSV export and the AI Analyst are included with paid plans, which start at $79 a month and add more counties and higher export limits. New subscribers get a 7-day money-back guarantee on their first payment (see the Refund Policy). You can change or cancel any time from the billing portal; for billing questions, email support@landoracle.ai."
   },

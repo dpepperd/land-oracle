@@ -129,7 +129,7 @@ export default function PricingClient({ aiEnabled, founding, aiQuestions, trialE
                       className="mt-3 w-full py-2.5 px-4 rounded-lg font-semibold text-sm border border-blue-500 text-blue-600 dark:text-blue-300 hover:bg-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                       Subscribe: first {TRIAL_DAYS} days free
                     </button>
-                    <p className="mt-2 text-[11px] text-muted-foreground">Nothing is charged today. Cancel before day {TRIAL_DAYS + 1} and you pay nothing. Your card is entered on Stripe's secure page; Land Oracle never sees or stores it.</p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">Nothing is charged today. Cancel before day {TRIAL_DAYS + 1} and you pay nothing. Your card is entered on Stripe's secure page; Land Oracle never sees or stores it. Your bank may show a small temporary pending authorization when your card is verified. It is not a charge, and it drops off on its own.</p>
                   </div>
                 )}
               </div>
