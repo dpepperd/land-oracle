@@ -125,7 +125,7 @@ export default function PricingClient({ aiEnabled, founding, aiQuestions, trialE
                       {busy === p.id && <Loader2 className="animate-spin" size={18} />}
                       Subscribe: first {TRIAL_DAYS} days free
                     </button>
-                    <p className="mt-2 text-[11px] text-muted-foreground">Nothing is charged today. Cancel before day {TRIAL_DAYS + 1} and you pay nothing. Your card is entered on Stripe's secure page; Land Oracle never sees or stores it.</p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">Nothing is charged today. Cancel before day {TRIAL_DAYS + 1} and you pay nothing. Your card is entered on Stripe's secure page; Land Oracle never sees or stores it. Your bank may show a small temporary pending authorization when your card is verified. It is not a charge, and it drops off on its own.</p>
                     <button onClick={() => subscribe(p.id)} disabled={busy !== null}
                       className="mt-3 w-full text-xs text-muted-foreground underline hover:text-foreground cursor-pointer disabled:opacity-60">
                       Skip the free week and pay {usd(price + q * addonPrice)} today instead
