@@ -4,11 +4,13 @@
 // Fail-open on purpose: if the count cannot be read or written (for example the migration has not been run), the search still works and the problem is logged.
 import pool from '@/lib/db';
 import type { Tier } from '@/lib/entitlements';
+import { TRIAL_DAILY_ROW_CAP } from '@/lib/trial';
 
 export const DAILY_ROW_LIMITS: Record<Exclude<Tier, 'enterprise'>, number> = { free: 5000, scout: 5000, pro: 25000, statewide: 100000 };
 
 /** Rows an account may see per day, or null for no cap (admins, enterprise). */
-export const dailyRowLimitFor = (tier: Tier, isAdmin: boolean): number | null => (isAdmin || tier === 'enterprise' ? null : DAILY_ROW_LIMITS[tier]);
+export const dailyRowLimitFor = (tier: Tier, isAdmin: boolean, trialing = false): number | null =>
+  isAdmin || tier === 'enterprise' ? null : trialing ? Math.min(TRIAL_DAILY_ROW_CAP, DAILY_ROW_LIMITS[tier]) : DAILY_ROW_LIMITS[tier];
 
 export const dailyLimitMessage = (limit: number) =>
   `You have reached today's limit of ${limit.toLocaleString('en-US')} rows viewed on your plan. Narrow your search, or try again tomorrow.`;

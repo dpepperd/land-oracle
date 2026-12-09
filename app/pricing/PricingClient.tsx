@@ -6,6 +6,7 @@ import { useAuth } from "@clerk/nextjs";
 import { Check, Loader2, Minus, Plus } from "lucide-react";
 import Header from "@/components/dashboard/Header";
 import { ADDON, FOUNDING, PLANS, annualPerMonth, maxAddonCounties, type Interval, type PlanId } from "@/lib/plans";
+import { TRIAL_DAYS, addDays, consentText, trialAllowedFor } from "@/lib/trial";
 
 const usd = (n: number) => `$${n.toLocaleString()}`;
 
@@ -22,23 +23,26 @@ function features(id: PlanId, aiEnabled: boolean, aiQuestions: { pro: number; st
   ];
 }
 
-export default function PricingClient({ aiEnabled, founding, aiQuestions }: { aiEnabled: boolean; founding: boolean; aiQuestions: { pro: number; statewide: number } }) {
+export default function PricingClient({ aiEnabled, founding, aiQuestions, trialEnabled = false }: { aiEnabled: boolean; founding: boolean; aiQuestions: { pro: number; statewide: number }; trialEnabled?: boolean }) {
   const { isSignedIn } = useAuth();
   const [billing, setBilling] = useState<Interval>('month');
   const [addons, setAddons] = useState<Record<string, number>>({ scout: 0, pro: 0 });
   const [busy, setBusy] = useState<PlanId | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [consent, setConsent] = useState<Record<string, boolean>>({});
+  const [trialUsed, setTrialUsed] = useState(false);
 
-  const subscribe = async (plan: PlanId) => {
+  const subscribe = async (plan: PlanId, trial = false) => {
     if (!isSignedIn) { window.location.assign(`/sign-in?redirect_url=${encodeURIComponent('/pricing')}`); return; }
     setBusy(plan); setError(null);
     try {
       const res = await fetch('/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan, interval: billing, addonCounties: addons[plan] ?? 0 }),
+        body: JSON.stringify({ plan, interval: billing, addonCounties: addons[plan] ?? 0, trial, trialConsent: trial ? !!consent[plan] : false }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) { window.location.assign(data.url); return; }
+      if (data.code === 'trial_used') setTrialUsed(true);
       setError(data.error || 'Could not start checkout. Please try again.');
     } catch { setError('Network error. Please try again.'); }
     setBusy(null);
@@ -113,6 +117,21 @@ export default function PricingClient({ aiEnabled, founding, aiQuestions }: { ai
                   {busy === p.id && <Loader2 className="animate-spin" size={18} />}
                   {q > 0 ? `Subscribe: ${usd(price + q * addonPrice)}/${per}` : `Get ${p.name}`}
                 </button>
+
+                {trialEnabled && !trialUsed && trialAllowedFor(p.id, billing) && (
+                  <div className="mt-4 rounded-xl border border-blue-500/40 bg-blue-500/5 p-3">
+                    <p className="mb-2 text-xs font-semibold text-foreground">Subscribe today. Your first {TRIAL_DAYS} days are free, and your first payment is on day {TRIAL_DAYS + 1}.</p>
+                    <label className="flex items-start gap-2 text-xs text-foreground/80 leading-snug cursor-pointer">
+                      <input type="checkbox" className="mt-0.5" checked={!!consent[p.id]} onChange={(e) => setConsent({ ...consent, [p.id]: e.target.checked })} />
+                      <span>{consentText(p.id, addDays(new Date(), TRIAL_DAYS), q, ADDON.monthly)}</span>
+                    </label>
+                    <button onClick={() => subscribe(p.id, true)} disabled={busy !== null || !consent[p.id]}
+                      className="mt-3 w-full py-2.5 px-4 rounded-lg font-semibold text-sm border border-blue-500 text-blue-600 dark:text-blue-300 hover:bg-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                      Subscribe: first {TRIAL_DAYS} days free
+                    </button>
+                    <p className="mt-2 text-[11px] text-muted-foreground">Nothing is charged today. Cancel before day {TRIAL_DAYS + 1} and you pay nothing. Your card is entered on Stripe's secure page; Land Oracle never sees or stores it.</p>
+                  </div>
+                )}
               </div>
             );
           })}

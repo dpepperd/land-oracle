@@ -187,7 +187,7 @@ export async function POST(request: Request) {
     const entitlements = await getEntitlements(userId);
     const allowedCounties = entitlements.counties;
     // Daily cap on rows seen through search (admins exempt). Over the cap: refused. Near it: fewer rows, with a note.
-    const dailyCap = dailyRowLimitFor(entitlements.tier, entitlements.isAdmin);
+    const dailyCap = dailyRowLimitFor(entitlements.tier, entitlements.isAdmin, entitlements.subscriptionStatus === 'trialing');
     const rowCap = applyRowCap(dailyCap, dailyCap === null ? null : await rowsUsedToday(userId), limit);
     if (rowCap.blocked) return NextResponse.json({ error: 'daily_row_limit', message: dailyLimitMessage(dailyCap as number) }, { status: 429 });
     const rowLimit = rowCap.rowLimit;
