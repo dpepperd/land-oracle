@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { stripe } from '@/lib/stripe';
 import pool from '@/lib/db';
-import { PLANS, lookupKey, maxAddonCounties } from '@/lib/plans';
+import { ADDON, PLANS, lookupKey, maxAddonCounties } from '@/lib/plans';
+import { CONSENT_VERSION, TRIAL_DAYS, addDays, consentText, isTrialEligible, trialAllowedFor, trialEnabled } from '@/lib/trial';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +12,8 @@ const bodySchema = z.object({
   plan: z.enum(['scout', 'pro', 'statewide']),
   interval: z.enum(['month', 'year']),
   addonCounties: z.number().int().min(0).max(66).default(0),
+  trial: z.boolean().default(false),          // ask for the 7-day free trial (only honoured when FREE_TRIAL_ENABLED=true)
+  trialConsent: z.boolean().default(false),   // the person ticked the box agreeing the trial becomes a paid subscription
 });
 
 export async function POST(req: Request) {
@@ -43,6 +46,17 @@ export async function POST(req: Request) {
 
     const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
     const email = user.emailAddresses.find((e) => e.id === user.primaryEmailAddressId)?.emailAddress || user.emailAddresses[0]?.emailAddress;
+    // Free trial: server decides. Flag on, Scout or Pro monthly, consent ticked, and never trialled before (by customer or email).
+    let trial = false;
+    let consent = '';
+    const consentAt = new Date();
+    if (body.trial) {
+      if (!trialEnabled() || !trialAllowedFor(plan, interval)) return NextResponse.json({ error: 'The free trial is not available for this plan.', code: 'trial_unavailable' }, { status: 400 });
+      if (!body.trialConsent) return NextResponse.json({ error: 'Please tick the box to agree to the trial terms.', code: 'consent_required' }, { status: 400 });
+      if (!(await isTrialEligible(stripe, email, row.stripe_customer_id))) return NextResponse.json({ error: 'You have already used a free trial. Choose a plan to subscribe.', code: 'trial_used' }, { status: 409 });
+      trial = true;
+      consent = consentText(plan, addDays(consentAt, TRIAL_DAYS), addon, ADDON.monthly);
+    }
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       line_items: [
@@ -54,8 +68,12 @@ export async function POST(req: Request) {
       client_reference_id: userId,
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/pricing`,
-      metadata: { userId, plan, interval, addonCounties: String(addon) },
-      subscription_data: { metadata: { userId, plan, interval, addonCounties: String(addon) } },
+      metadata: { userId, plan, interval, addonCounties: String(addon), ...(trial ? { trial: '1', trialConsentVersion: CONSENT_VERSION, trialConsentAt: consentAt.toISOString(), trialConsentText: consent } : {}) },
+      subscription_data: {
+        metadata: { userId, plan, interval, addonCounties: String(addon), ...(trial ? { trial: '1' } : {}) },
+        ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: 'cancel' as const } } } : {}),
+      },
+      ...(trial ? { payment_method_collection: 'always' as const, custom_text: { submit: { message: consent } } } : {}),
     });
     return NextResponse.json({ url: session.url });
   } catch (error: any) {

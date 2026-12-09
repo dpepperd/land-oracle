@@ -1,5 +1,6 @@
 import pool from './db';
 import { PLANS, FLORIDA_COUNTY_COUNT } from './plans';
+import { TRIAL_EXPORT_CAP, isTrialing } from './trial';
 
 export type Tier = 'free' | 'scout' | 'pro' | 'statewide' | 'enterprise';
 
@@ -65,7 +66,7 @@ export async function getEntitlements(clerkId: string): Promise<EntitlementStatu
     return {
       tier, isAdmin, trialActive, daysRemaining: trialActive ? daysRemaining : undefined, counties, allowance,
       needsCountyRepick: !!user.needs_county_repick,
-      exports: { used: Number(used), limit: exportLimitFor(tier) },
+      exports: { used: Number(used), limit: isTrialing(user.subscription_status) && !isAdmin ? Math.min(TRIAL_EXPORT_CAP, ...[exportLimitFor(tier)].filter((x): x is number => typeof x === 'number')) : exportLimitFor(tier) },
       subscriptionStatus: user.subscription_status ?? null,
       cancelAtPeriodEnd: !!user.cancel_at_period_end,
     };
