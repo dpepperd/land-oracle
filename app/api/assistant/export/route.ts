@@ -1,6 +1,7 @@
 // CSV export of the exact parcels the AI Analyst put on the dashboard (a list of parcel_keys), not a filter search.
 // Same columns, county entitlement and monthly export limit as /api/parcels/export.
 import { NextResponse } from 'next/server';
+import { propertyAddressSql, addressNoNumberSql } from '@/lib/propertyAddress';
 import { auth } from '@clerk/nextjs/server';
 import { z } from 'zod';
 import pool from '@/lib/db';
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
          p.own_zipcd as owner_zip,
          p.acreage,
          p.dor_uc as land_use,
-         COALESCE(p.phy_addr1, p.own_addr1) as property_address,
+         ${propertyAddressSql()} as property_address,
          p.jv as market_value,
          p.sale_prc1 as last_sale_price, to_char(p.sale1_date, 'YYYY-MM') as last_sale_date,
          p.sale_prc2 as prior_sale_price, to_char(p.sale2_date, 'YYYY-MM') as prior_sale_date,

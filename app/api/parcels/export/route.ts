@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
+import { propertyAddressSql, addressNoNumberSql } from '@/lib/propertyAddress';
 import pool from '@/lib/db';
 import { addSellerSignalConditions } from '@/lib/sellerSignals';
 import { exportSchema } from '@/lib/validation';
@@ -227,7 +228,7 @@ export async function POST(request: Request) {
         p.own_zipcd as owner_zip, 
         p.acreage,
         p.dor_uc as land_use,
-        COALESCE(p.phy_addr1, p.own_addr1) as property_address,
+        ${propertyAddressSql()} as property_address,
         p.jv as market_value,
         p.sale_prc1 as last_sale_price, to_char(p.sale1_date, 'YYYY-MM') as last_sale_date,
         p.sale_prc2 as prior_sale_price, to_char(p.sale2_date, 'YYYY-MM') as prior_sale_date,
