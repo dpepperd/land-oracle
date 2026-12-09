@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getAdminUsers, toggleBetaAccess, setUserTier, type AdminTier } from './actions';
+import { getAdminUsers, toggleBetaAccess, setUserTier, grantBrokerageAccess, expireGrantsNow, type AdminTier, type GrantReport } from './actions';
 import { Loader2, CheckCircle, XCircle, Search, Shield, User } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -38,6 +38,30 @@ export default function AdminPage() {
         setToggling(null);
     };
 
+    const defaultEnd = () => { const d = new Date(Date.now() + 14 * 86_400_000); return d.toISOString().slice(0, 10); };
+    const [gEmails, setGEmails] = useState('');
+    const [gPlan, setGPlan] = useState('pro');
+    const [gEnd, setGEnd] = useState(defaultEnd());
+    const [gBrokerage, setGBrokerage] = useState('');
+    const [gBusy, setGBusy] = useState(false);
+    const [gReport, setGReport] = useState<GrantReport | null>(null);
+    const [gSweep, setGSweep] = useState<string>('');
+
+    const handleGrant = async () => {
+        const n = gEmails.split(/[s,;]+/).filter(Boolean).length;
+        if (!window.confirm(`Give ${n} email(s) the ${gPlan.toUpperCase()} plan until ${gEnd}? Nothing is charged.`)) return;
+        setGBusy(true);
+        setGReport(await grantBrokerageAccess({ emails: gEmails, plan: gPlan, endDate: gEnd, brokerage: gBrokerage }));
+        await load();
+        setGBusy(false);
+    };
+
+    const handleSweep = async () => {
+        const r = await expireGrantsNow();
+        setGSweep(r.ok ? `${r.expired} expired grant(s) moved to free.` : 'Sweep failed.');
+        await load();
+    };
+
     const handleTierChange = async (id: number, tier: AdminTier) => {
         setToggling(id);
         await setUserTier(id, tier);
@@ -45,12 +69,48 @@ export default function AdminPage() {
         setToggling(null);
     };
 
-    const TIERS: AdminTier[] = ['demo', 'scout', 'local', 'regional', 'statewide', 'enterprise'];
+    const TIERS: AdminTier[] = ['demo', 'scout', 'pro', 'local', 'regional', 'statewide', 'enterprise'];
 
     if (loading) return <div className="p-12 flex justify-center"><Loader2 className="animate-spin text-blue-500 w-8 h-8" /></div>;
 
     return (
         <div className="max-w-7xl mx-auto p-6">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-6 shadow-2xl">
+                <h2 className="text-white font-semibold text-lg">Brokerage access grants</h2>
+                <p className="text-slate-400 text-sm mb-4">Paste agent emails, pick a plan and an end date. Agents who have already signed up get the plan free until that date, then drop to free automatically. Emails not found are listed so you can run it again later.</p>
+                <div className="grid md:grid-cols-4 gap-3 mb-3">
+                    <input value={gBrokerage} onChange={(e) => setGBrokerage(e.target.value)} placeholder="Brokerage name (for your records)" className="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded px-3 py-2" />
+                    <select value={gPlan} onChange={(e) => setGPlan(e.target.value)} className="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded px-3 py-2">
+                        <option value="pro">Pro</option>
+                        <option value="scout">Scout</option>
+                    </select>
+                    <input type="date" value={gEnd} onChange={(e) => setGEnd(e.target.value)} className="bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded px-3 py-2" />
+                    <button onClick={handleGrant} disabled={gBusy || !gEmails.trim()} className="bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-sm font-semibold rounded px-3 py-2">
+                        {gBusy ? 'Working...' : 'Grant access'}
+                    </button>
+                </div>
+                <textarea value={gEmails} onChange={(e) => setGEmails(e.target.value)} rows={5} placeholder="agent1@example.com, agent2@example.com ... (one per line is fine)" className="w-full bg-slate-800 border border-slate-700 text-slate-200 text-sm rounded px-3 py-2" />
+                {gReport && (
+                    <div className="mt-4 text-sm text-slate-300">
+                        {!gReport.ok ? <div className="text-red-400">{gReport.error}</div> : (
+                            <>
+                                <div className="mb-2">{gReport.brokerage ? gReport.brokerage + ': ' : ''}{gReport.results!.filter(r => r.outcome === 'granted').length} of {gReport.results!.length} granted {gReport.plan?.toUpperCase()} until {gReport.endsOn}.</div>
+                                {(['not_found', 'skipped_paying', 'skipped_admin'] as const).map((k) => {
+                                    const list = gReport.results!.filter(r => r.outcome === k).map(r => r.email);
+                                    if (!list.length) return null;
+                                    const label = k === 'not_found' ? 'Not signed up yet (run again after they join)' : k === 'skipped_paying' ? 'Already paying, left alone' : 'Admin accounts, left alone';
+                                    return <div key={k} className="mb-2"><div className="text-slate-400">{label}:</div><div className="text-xs break-all">{list.join(', ')}</div></div>;
+                                })}
+                                {gReport.invalid && gReport.invalid.length > 0 && <div className="text-yellow-500 text-xs">Not valid emails: {gReport.invalid.join(', ')}</div>}
+                            </>
+                        )}
+                    </div>
+                )}
+                <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
+                    <button onClick={handleSweep} className="border border-slate-700 rounded px-3 py-1 text-slate-300 hover:bg-slate-800">Move expired grants to free now</button>
+                    <span>{gSweep || 'Expired grants also drop to free automatically the next time that agent opens the app.'}</span>
+                </div>
+            </div>
             <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-2xl">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">

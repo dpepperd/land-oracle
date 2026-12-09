@@ -3,6 +3,7 @@
 import { requireAdmin } from '@/lib/auth-guard';
 import pool from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import { parseEmails, parseEndDate, applyGrants, expireAllDueGrants, GRANT_PLANS, type GrantPlan, type GrantResult } from '@/lib/grants';
 
 export async function getAdminUsers() {
     await requireAdmin();
@@ -48,7 +49,7 @@ export async function toggleBetaAccess(userId: number, status: boolean) {
     }
 }
 
-const ALLOWED_TIERS = ['demo', 'scout', 'local', 'regional', 'statewide', 'enterprise'] as const;
+const ALLOWED_TIERS = ['demo', 'scout', 'pro', 'local', 'regional', 'statewide', 'enterprise'] as const;
 export type AdminTier = typeof ALLOWED_TIERS[number];
 
 export async function setUserTier(userId: number, tier: AdminTier) {
@@ -74,5 +75,40 @@ export async function setUserTier(userId: number, tier: AdminTier) {
         return { success: false, error: 'Database error' };
     } finally {
         client.release();
+    }
+}
+
+export interface GrantReport { ok: boolean; error?: string; results?: GrantResult[]; invalid?: string[]; endsOn?: string; plan?: GrantPlan; brokerage?: string }
+
+/** Give a pasted list of agents a plan until an end date. Writes to the database only when called. */
+export async function grantBrokerageAccess(input: { emails: string; plan: string; endDate: string; brokerage: string }): Promise<GrantReport> {
+    await requireAdmin();
+    const plan = input.plan as GrantPlan;
+    if (!GRANT_PLANS.includes(plan)) return { ok: false, error: 'Pick Scout or Pro.' };
+    const endsAt = parseEndDate(input.endDate);
+    if (!endsAt) return { ok: false, error: 'End date must be a future date.' };
+    const { emails, invalid } = parseEmails(input.emails);
+    if (emails.length === 0) return { ok: false, error: 'No valid emails found.', invalid };
+    if (emails.length > 500) return { ok: false, error: 'Max 500 emails at a time.' };
+    try {
+        const results = await applyGrants(emails, plan, endsAt);
+        console.log('[admin grant]', JSON.stringify({ brokerage: input.brokerage.slice(0, 80), plan, endsOn: input.endDate, granted: results.filter(r => r.outcome === 'granted').length, total: results.length }));
+        revalidatePath('/admin');
+        return { ok: true, results, invalid, endsOn: input.endDate, plan, brokerage: input.brokerage };
+    } catch (e) {
+        console.error('Error granting access', e);
+        return { ok: false, error: 'Database error' };
+    }
+}
+
+export async function expireGrantsNow(): Promise<{ ok: boolean; expired?: number }> {
+    await requireAdmin();
+    try {
+        const expired = await expireAllDueGrants();
+        revalidatePath('/admin');
+        return { ok: true, expired };
+    } catch (e) {
+        console.error('Error expiring grants', e);
+        return { ok: false };
     }
 }
