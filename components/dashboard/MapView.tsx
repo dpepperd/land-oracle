@@ -250,6 +250,23 @@ export default function MapView({
     const pr = popupInfo?.properties;
     if (pr?.parcel_key) requestFlood(pr.parcel_key, pr.flood_lat ?? pr.latitude, pr.flood_lon ?? pr.longitude);
   }, [popupInfo]);
+  // Nearest named road, only fetched when the parcel has no house number (vacant land in northern counties).
+  const [nearRoad, setNearRoad] = useState<{ key: string; name: string | null; meters?: number } | null>(null);
+  useEffect(() => {
+    const pr = popupInfo?.properties;
+    if (!pr?.parcel_key) return;
+    const a = describeAddress(pr.property_address, pr.address_no_number);
+    if (!a.note) return;
+    const m = mapLinkFor(pr.flood_lat ?? pr.latitude, pr.flood_lon ?? pr.longitude);
+    if (!m) return;
+    const [la, lo] = m.label.split(', ');
+    let live = true;
+    fetch(`/api/parcels/nearest-road?lat=${la}&lon=${lo}`)
+      .then((r) => (r.ok ? r.json() : { name: null }))
+      .then((d) => { if (live) setNearRoad({ key: pr.parcel_key, name: d?.name ?? null, meters: d?.meters }); })
+      .catch(() => { if (live) setNearRoad({ key: pr.parcel_key, name: null }); });
+    return () => { live = false; };
+  }, [popupInfo]);
   const [floodData, setFloodData] = useState<any>({ type: 'FeatureCollection', features: [] });
   const [floodZoomIn, setFloodZoomIn] = useState(false); // true when the view is too wide for flood data
   
@@ -835,6 +852,9 @@ export default function MapView({
                    <>
                      <div className="text-gray-600 text-xs uppercase">{a.text}</div>
                      {a.note && <div className="text-gray-400 text-[11px] mt-0.5">{a.note}</div>}
+                     {a.note && nearRoad && nearRoad.key === popupInfo.properties.parcel_key && nearRoad.name && (
+                       <div className="text-gray-600 text-[11px] mt-0.5">Nearest state road: <span className="uppercase">{nearRoad.name}</span> (about {nearRoad.meters} m)</div>
+                     )}
                      {(() => {
                        const m = mapLinkFor(popupInfo.properties.flood_lat ?? popupInfo.properties.latitude, popupInfo.properties.flood_lon ?? popupInfo.properties.longitude);
                        return m ? (
