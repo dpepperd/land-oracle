@@ -15,7 +15,8 @@ const isPublicPage = createRouteMatcher([
   "/refund-policy(.*)",
   "/territories(.*)",
   "/support(.*)",
-  "/pricing(.*)"
+  "/pricing(.*)",
+  "/brokerages(.*)"
 ]);
 
 const isApiRoute = createRouteMatcher(["/api(.*)", "/trpc(.*)"]);
