@@ -8,12 +8,18 @@ const results: string[] = [];
 const check = (name: string, ok: boolean, detail = '') => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${detail}`);
 
 (async () => {
-  const { propertyAddressSql, addressNoNumberSql, describeAddress } = await import('../../lib/propertyAddress');
+  const { propertyAddressSql, addressNoNumberSql, describeAddress, mapLinkFor } = await import('../../lib/propertyAddress');
 
   // ---- wording
   check('full address, with number: no note', JSON.stringify(describeAddress('12 MAIN ST, GLEN ST MARY, FL 32040', false)) === '{"text":"12 MAIN ST, GLEN ST MARY, FL 32040","note":null}');
   check('street only: shows address and the no-number note', describeAddress('NOAH DAVIS RD, GLEN ST MARY, FL 32040', true).note === 'No house number on the tax roll');
   check('empty or null: says there is no address on the roll', describeAddress(null, false).text === 'No address on the tax roll' && describeAddress('  ', null).text === 'No address on the tax roll');
+
+  // ---- map link
+  const ml = mapLinkFor(30.2, -82.3);
+  check('map link built from coordinates', ml?.url === 'https://www.google.com/maps/search/?api=1&query=30.200000,-82.300000' && ml.label === '30.200000, -82.300000', JSON.stringify(ml));
+  check('map link accepts numeric strings', mapLinkFor('30.2', '-82.3') !== null);
+  check('map link omitted for missing/invalid points', mapLinkFor(null, -82) === null && mapLinkFor(undefined, undefined) === null && mapLinkFor('', '') === null && mapLinkFor('x', 1) === null && mapLinkFor(95, 10) === null);
 
   // ---- real SQL
   const { default: pool } = await import('../../lib/db');
