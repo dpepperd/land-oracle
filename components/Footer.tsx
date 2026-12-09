@@ -57,7 +57,7 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2">
                 <Phone size={16} className="text-blue-600" />
-                <span>(904) 210-7697</span>
+                <span>(904) 413-8556</span>
               </li>
             </ul>
           </div>

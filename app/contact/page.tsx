@@ -72,7 +72,7 @@ ${payload.email}`)}`;
                   </div>
                   <div>
                     <h3 className="font-semibold text-theme-primary">Phone</h3>
-                    <p className="text-sm text-theme-secondary">(904) 210-7697</p>
+                    <p className="text-sm text-theme-secondary">(904) 413-8556</p>
                   </div>
                 </div>
               </div>
