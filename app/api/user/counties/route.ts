@@ -138,6 +138,10 @@ export async function POST(req: Request) {
   // Only real Florida counties: an invented name would still use up one of the plan's county slots.
   if (typeof county !== 'string' || countyCode(county) === null) return new NextResponse("Unknown county", { status: 400 });
 
+  // Read the plan BEFORE taking a connection: holding one connection while asking for a second can jam a small pool.
+  let ent: Awaited<ReturnType<typeof getEntitlements>>;
+  try { ent = await getEntitlements(userId); } catch { return new NextResponse("User profile not initialized. Please sign out and sign in again.", { status: 403 }); }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -153,7 +157,6 @@ export async function POST(req: Request) {
         return new NextResponse("User profile not initialized. Please sign out and sign in again.", { status: 403 });
     }
 
-    const ent = await getEntitlements(userId);
     const tier = ent.tier;
     const quota = ent.allowance;
     const dbUserId = user.id;
