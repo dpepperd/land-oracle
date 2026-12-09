@@ -120,15 +120,16 @@ export default function PricingClient({ aiEnabled, founding, aiQuestions, trialE
 
                 {trialEnabled && !trialUsed && trialAllowedFor(p.id, billing) && (
                   <div className="mt-4 rounded-xl border border-blue-500/40 bg-blue-500/5 p-3">
+                    <p className="mb-2 text-xs font-semibold text-foreground">Free for {TRIAL_DAYS} days with a card on file. After {TRIAL_DAYS} days you are subscribed and charged, unless you cancel first.</p>
                     <label className="flex items-start gap-2 text-xs text-foreground/80 leading-snug cursor-pointer">
                       <input type="checkbox" className="mt-0.5" checked={!!consent[p.id]} onChange={(e) => setConsent({ ...consent, [p.id]: e.target.checked })} />
                       <span>{consentText(p.id, addDays(new Date(), TRIAL_DAYS), q, ADDON.monthly)}</span>
                     </label>
                     <button onClick={() => subscribe(p.id, true)} disabled={busy !== null || !consent[p.id]}
                       className="mt-3 w-full py-2.5 px-4 rounded-lg font-semibold text-sm border border-blue-500 text-blue-600 dark:text-blue-300 hover:bg-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
-                      Start {TRIAL_DAYS}-day free trial
+                      Start {TRIAL_DAYS}-day trial (card required)
                     </button>
-                    <p className="mt-2 text-[11px] text-muted-foreground">Card required. Cancel before day {TRIAL_DAYS + 1} and you pay nothing.</p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">You enter your card now and pay $0 today. You are subscribed automatically on day {TRIAL_DAYS + 1} unless you cancel before then.</p>
                   </div>
                 )}
               </div>

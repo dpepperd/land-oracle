@@ -45,7 +45,7 @@ const call = async (route: any, body: any) => {
     const sid = String(r.json.url).split('/pay/')[1]?.split('#')[0] || '';
     const session = await stripe.checkout.sessions.retrieve(sid);
     check('card is always collected', (session as any).payment_method_collection === 'always', String((session as any).payment_method_collection));
-    check('consent wording is shown next to the button', /7-day free trial of Scout/.test((session as any).custom_text?.submit?.message || ''), '');
+    check('consent wording is shown next to the button', /card on file.*subscribe to Scout/.test((session as any).custom_text?.submit?.message || ''), '');
     check('consent wording, version and time are stored on the session', session.metadata?.trial === '1' && session.metadata?.trialConsentVersion === 'trial-v1' && !!session.metadata?.trialConsentAt && /charged \$79\/month/.test(session.metadata?.trialConsentText || ''), JSON.stringify(session.metadata).slice(0, 200));
 
     // a plain (non-trial) checkout is unchanged

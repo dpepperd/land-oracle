@@ -30,7 +30,7 @@ const fakeStripe = (customersByEmail: Record<string, string[]>, subsByCustomer: 
   // consent wording shows the real price, date and cancel rule
   const d = new Date('2026-12-15T15:00:00Z');
   const scout = T.consentText('scout', d, 0, 39);
-  check('consent mentions the plan, date, price and cancelling', scout.includes('Scout') && scout.includes('December 15, 2026') && scout.includes('$79/month') && /cancel/i.test(scout), scout);
+  check('consent mentions the plan, date, price and cancelling', scout.includes('card on file') && scout.includes('agree to subscribe to Scout') && scout.includes('December 15, 2026') && scout.includes('$79/month') && /cancel/i.test(scout), scout);
   const pro2 = T.consentText('pro', d, 2, 39);
   check('consent price includes add-on counties (Pro $199 + 2 x $39 = $277)', pro2.includes('$277/month'), pro2);
   check('consent text fits in Stripe metadata (500 chars)', pro2.length <= 500, String(pro2.length));

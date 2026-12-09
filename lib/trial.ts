@@ -21,7 +21,8 @@ export const formatChargeDate = (d: Date) => d.toLocaleDateString('en-US', { yea
 /** The exact words the person agrees to. Stored with the checkout session and shown next to the button. */
 export function consentText(plan: PlanId, chargeDate: Date, addonCounties = 0, addonMonthly = 0): string {
   const price = PLANS[plan].monthly + addonCounties * addonMonthly;
-  return `I agree that my 7-day free trial of ${PLANS[plan].name} becomes a paid subscription. On ${formatChargeDate(chargeDate)} my card will be charged $${price}/month (before any promo code) and every month after that until I cancel. I can cancel any time in my account before then and pay nothing.`;
+  const date = formatChargeDate(chargeDate);
+  return `I understand this 7-day free trial needs a card on file, and I agree to subscribe to ${PLANS[plan].name} after the 7 days. On ${date} my card will be charged $${price}/month (before any promo code), and every month after that until I cancel. I can cancel any time in my account before ${date} and pay nothing.`;
 }
 
 /** Trial accounts get tighter limits so the trial cannot be used to copy data and cancel. */
