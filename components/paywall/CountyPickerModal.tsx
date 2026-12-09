@@ -38,8 +38,18 @@ export default function CountyPickerModal() {
 
   const save = async () => {
     setBusy(true); setError(null);
-    const res = await setCountiesAction(selected);
-    if (res.success) { setOpen(false); window.dispatchEvent(new Event('counties-updated')); router.refresh(); } else { setError(res.error || 'Could not save your counties.'); setBusy(false); }
+    try {
+      // Never spin forever: give up after 25 seconds and say so, so the person can try again.
+      const res = await Promise.race([
+        setCountiesAction(selected),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 25000)),
+      ]);
+      if (res.success) { setOpen(false); window.dispatchEvent(new Event('counties-updated')); router.refresh(); }
+      else { setError(res.error || 'Could not save your counties.'); setBusy(false); }
+    } catch (e: any) {
+      setError(e?.message === 'timeout' ? 'Saving is taking too long. Please try again in a moment.' : 'Could not save your counties. Please try again, or contact support if it keeps happening.');
+      setBusy(false);
+    }
   };
 
   if (!open) return null;

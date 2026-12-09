@@ -50,7 +50,12 @@ export async function setCountiesAction(counties: string[]) {
   const { userId } = await auth();
   if (!userId) return { success: false, error: 'Unauthorized' };
   if (!Array.isArray(counties) || counties.length > 67 || counties.some((c) => typeof c !== 'string' || c.length > 40)) return { success: false, error: 'Invalid selection' };
-  const r = await setCounties(userId, counties);
-  if (r.ok) { revalidatePath('/dashboard'); revalidatePath('/territories'); }
-  return { success: r.ok, error: r.error };
+  try {
+    const r = await setCounties(userId, counties);
+    if (r.ok) { revalidatePath('/dashboard'); revalidatePath('/territories'); }
+    return { success: r.ok, error: r.error };
+  } catch (e: any) {
+    console.error('[setCountiesAction] failed:', e?.message, e?.code);   // visible in the Vercel runtime logs
+    return { success: false, error: 'Could not save your counties. Please try again, or contact support if it keeps happening.' };
+  }
 }
