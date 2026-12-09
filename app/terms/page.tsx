@@ -8,7 +8,7 @@ export default function TermsPage() {
       
       <div className="max-w-4xl mx-auto px-6 pt-32 pb-16">
         <h1 className="text-4xl font-bold text-white mb-8">Terms of Service</h1>
-        <p className="text-slate-400 mb-8">Last updated: January 25, 2026</p>
+        <p className="text-slate-400 mb-8">Last updated: December 8, 2026</p>
         
         <div className="prose prose-invert prose-slate max-w-none space-y-8">
           
@@ -130,6 +130,10 @@ export default function TermsPage() {
             </ul>
             <p className="text-slate-400 leading-relaxed mt-4">
               We use third-party payment processors and do not store credit card information directly.
+            </p>
+            <h3 className="text-xl font-semibold text-white mt-6 mb-2">First 7 days free</h3>
+            <p className="text-slate-400 leading-relaxed">
+              Where offered, a new customer may subscribe to the Scout or Pro monthly plan with the first 7 days free. When you subscribe, you agree that your payment method will be charged the then-current monthly price on the first day after the 7 days, and every month after that until you cancel. Your payment details are held by our payment processor, Stripe, not by Land Oracle. You may cancel any time before the first charge in Manage Billing and pay nothing. One free period per customer. During the free period, exports and daily search results are limited, and we may end a free period that is being used to copy data in bulk. Refunds after the free period follow our Refund Policy.
             </p>
           </section>
 
