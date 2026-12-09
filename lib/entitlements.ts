@@ -1,5 +1,6 @@
 import pool from './db';
 import { PLANS, FLORIDA_COUNTY_COUNT } from './plans';
+import { GRANT_STATUS, expireGrantIfDue } from './grants';
 
 export type Tier = 'free' | 'scout' | 'pro' | 'statewide' | 'enterprise';
 
@@ -37,10 +38,18 @@ export async function getEntitlements(clerkId: string): Promise<EntitlementStatu
   const client = await pool.connect();
   try {
     const userRes = await client.query(
-      `SELECT id, role, subscription_tier, subscription_status, trial_ends_at, county_allowance, needs_county_repick, cancel_at_period_end
+      `SELECT id, role, subscription_tier, subscription_status, trial_ends_at, county_allowance, needs_county_repick, cancel_at_period_end, current_period_end
          FROM users WHERE clerk_id = $1`, [clerkId]);
     if (userRes.rowCount === 0) throw new Error('User not found');
-    const user = userRes.rows[0];
+    let user = userRes.rows[0];
+    // A brokerage grant that has ended drops the account back to free (no Stripe involved).
+    if (user.subscription_status === GRANT_STATUS && user.current_period_end && new Date(user.current_period_end) < new Date()) {
+      if (await expireGrantIfDue(client, user.id)) {
+        user = (await client.query(
+          `SELECT id, role, subscription_tier, subscription_status, trial_ends_at, county_allowance, needs_county_repick, cancel_at_period_end, current_period_end
+             FROM users WHERE clerk_id = $1`, [clerkId])).rows[0];
+      }
+    }
     const isAdmin = user.role === 'admin';
     const tier = normalizeTier(user.subscription_tier, isAdmin);
 
