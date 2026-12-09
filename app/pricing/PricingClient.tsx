@@ -79,6 +79,7 @@ export default function PricingClient({ aiEnabled, founding, aiQuestions, trialE
             const best = p.id === 'pro';
             const price = billing === 'month' ? p.monthly : p.annual;
             const q = addons[p.id] ?? 0;
+            const showTrial = trialEnabled && !trialUsed && trialAllowedFor(p.id, billing);
             return (
               <div key={p.id} className={`relative flex flex-col p-8 rounded-3xl border transition-all duration-300 ${best ? 'bg-card border-amber-400 dark:border-amber-500 shadow-2xl md:scale-105 z-10' : 'bg-card border-border shadow-lg hover:shadow-xl'}`}>
                 {best && <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-amber-500 text-white px-4 py-1 rounded-full text-sm font-bold shadow-md whitespace-nowrap">BEST VALUE</div>}
@@ -112,25 +113,30 @@ export default function PricingClient({ aiEnabled, founding, aiQuestions, trialE
                   </div>
                 ) : <div className="mb-5 h-[52px]" />}
 
-                <button onClick={() => subscribe(p.id)} disabled={busy !== null}
-                  className={`w-full py-3.5 px-4 rounded-xl font-bold text-base transition-all cursor-pointer flex items-center justify-center gap-2 ${best ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg ring-4 ring-amber-500/20' : 'bg-foreground text-background hover:opacity-90'} disabled:opacity-60`}>
-                  {busy === p.id && <Loader2 className="animate-spin" size={18} />}
-                  {q > 0 ? `Subscribe: ${usd(price + q * addonPrice)}/${per}` : `Get ${p.name}`}
-                </button>
-
-                {trialEnabled && !trialUsed && trialAllowedFor(p.id, billing) && (
-                  <div className="mt-4 rounded-xl border border-blue-500/40 bg-blue-500/5 p-3">
-                    <p className="mb-2 text-xs font-semibold text-foreground">Subscribe today. Your first {TRIAL_DAYS} days are free, and your first payment is on day {TRIAL_DAYS + 1}.</p>
+                {showTrial ? (
+                  <div className="rounded-xl border-2 border-blue-500/60 bg-blue-500/5 p-3">
+                    <p className="mb-2 text-sm font-semibold text-foreground">Subscribe today. Your first {TRIAL_DAYS} days are free, and your first payment is on day {TRIAL_DAYS + 1}.</p>
                     <label className="flex items-start gap-2 text-xs text-foreground/80 leading-snug cursor-pointer">
                       <input type="checkbox" className="mt-0.5" checked={!!consent[p.id]} onChange={(e) => setConsent({ ...consent, [p.id]: e.target.checked })} />
                       <span>{consentText(p.id, addDays(new Date(), TRIAL_DAYS), q, ADDON.monthly)}</span>
                     </label>
                     <button onClick={() => subscribe(p.id, true)} disabled={busy !== null || !consent[p.id]}
-                      className="mt-3 w-full py-2.5 px-4 rounded-lg font-semibold text-sm border border-blue-500 text-blue-600 dark:text-blue-300 hover:bg-blue-500/10 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+                      className={`mt-3 w-full py-3.5 px-4 rounded-xl font-bold text-base transition-all cursor-pointer flex items-center justify-center gap-2 ${best ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg ring-4 ring-amber-500/20' : 'bg-foreground text-background hover:opacity-90'} disabled:opacity-50 disabled:cursor-not-allowed`}>
+                      {busy === p.id && <Loader2 className="animate-spin" size={18} />}
                       Subscribe: first {TRIAL_DAYS} days free
                     </button>
                     <p className="mt-2 text-[11px] text-muted-foreground">Nothing is charged today. Cancel before day {TRIAL_DAYS + 1} and you pay nothing. Your card is entered on Stripe's secure page; Land Oracle never sees or stores it.</p>
+                    <button onClick={() => subscribe(p.id)} disabled={busy !== null}
+                      className="mt-3 w-full text-xs text-muted-foreground underline hover:text-foreground cursor-pointer disabled:opacity-60">
+                      Skip the free week and pay {usd(price + q * addonPrice)} today instead
+                    </button>
                   </div>
+                ) : (
+                  <button onClick={() => subscribe(p.id)} disabled={busy !== null}
+                    className={`w-full py-3.5 px-4 rounded-xl font-bold text-base transition-all cursor-pointer flex items-center justify-center gap-2 ${best ? 'bg-amber-500 hover:bg-amber-600 text-white shadow-lg ring-4 ring-amber-500/20' : 'bg-foreground text-background hover:opacity-90'} disabled:opacity-60`}>
+                    {busy === p.id && <Loader2 className="animate-spin" size={18} />}
+                    {q > 0 ? `Subscribe: ${usd(price + q * addonPrice)}/${per}` : `Get ${p.name}`}
+                  </button>
                 )}
               </div>
             );
