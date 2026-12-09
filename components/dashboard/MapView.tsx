@@ -215,6 +215,11 @@ const measurePointLayer: any = {
     }
 };
 
+// The search API returns each row's shape as a JSON string; Mapbox treats a string source as a URL to download (404). Parse it first.
+function asGeo(g: any) {
+  if (typeof g !== 'string') return g;
+  try { return JSON.parse(g); } catch { return null; }
+}
 const NC_GEOJSON = "/nc-counties.geojson"; // bundled (US Census county boundaries)
 const TX_GEOJSON = "/tx-counties.geojson"; // bundled (US Census county boundaries)
 const FL_GEOJSON = "https://raw.githubusercontent.com/danielcs88/fl_geo_json/master/geojson-fl-counties-fips.json";
@@ -716,7 +721,7 @@ export default function MapView({
             <Source
                 id="selected-parcel"
                 type="geojson"
-                data={popupInfo.properties.geojson || {
+                data={asGeo(popupInfo.properties.geojson) || {
                     type: 'Feature',
                     geometry: { type: 'Point', coordinates: [popupInfo.start_lng, popupInfo.start_lat] }
                 }}
