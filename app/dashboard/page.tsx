@@ -259,7 +259,6 @@ export default function Dashboard() {
   };
 
   const handleExport = async (leadKeys?: string[]) => {
-    if (isPilotState(searchState)) { alert(`CSV export for ${searchState === 'TX' ? 'Texas' : 'North Carolina'} is not available yet.`); return; }
     // While the AI Analyst's parcels are on screen, export exactly those parcels (not the last filter search).
     const exportingLeads = Array.isArray(leadKeys);
     const exportingAi = !exportingLeads && !!aiResults;
@@ -267,7 +266,7 @@ export default function Dashboard() {
       const res = await fetch(exportingAi || exportingLeads ? '/api/assistant/export' : '/api/parcels/export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(exportingLeads ? { keys: leadKeys!.slice(0, 60) } : exportingAi ? { keys: parcels.map((p: any) => p.parcel_key).filter(Boolean).slice(0, 60) } : withArea(filters, searchArea))
+        body: JSON.stringify(exportingLeads ? { keys: leadKeys!.slice(0, 60) } : exportingAi ? { keys: parcels.map((p: any) => p.parcel_key).filter(Boolean).slice(0, 60) } : buildSearchBody(filters, searchArea, searchState))
       });
       
       if (!res.ok) {
@@ -276,6 +275,7 @@ export default function Dashboard() {
           alert(j.message || 'Failed to export data');
           return;
         }
+        if (isPilotState(searchState)) { const j = await res.json().catch(() => ({})); if (j?.message) { alert(j.message); return; } } // pilot states: show the reason (Florida keeps its generic message)
         throw new Error('Export failed');
       }
       
