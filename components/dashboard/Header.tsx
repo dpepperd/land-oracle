@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { Moon, Sun, Menu, X, Globe, Phone, Info, LifeBuoy, CreditCard, Map } from "lucide-react";
 import { useState, useEffect } from "react";
+import PlanBadge from "./PlanBadge";
 
 export default function Header() {
   const { theme, setTheme } = useTheme();
@@ -64,6 +65,8 @@ export default function Header() {
               {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
           )}
+
+          <PlanBadge />
 
           <div className="bg-slate-800/50 p-1 rounded-full border border-slate-700">
              <UserButton afterSignOutUrl="/sign-in" appearance={{
