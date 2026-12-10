@@ -64,7 +64,7 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-zinc-200 dark:border-zinc-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-zinc-500">
-          <p>© {currentYear} LandOracle AI. All rights reserved.</p>
+          <p>© {currentYear} Land Oracle, a product of Fortune Oracle Media LLC. All rights reserved.</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors">Terms of Service</Link>
