@@ -20,7 +20,7 @@ export default function AdminPage() {
     const [users, setUsers] = useState<UserData[]>([]);
     const [loading, setLoading] = useState(true);
     const [toggling, setToggling] = useState<number | null>(null);
-    const [spots, setSpots] = useState<{ used?: number; max?: number; remaining?: number; missing?: boolean } | null>(null);
+    const [spots, setSpots] = useState<{ used?: number; max?: number; remaining?: number; missing?: boolean; mismatch?: boolean } | null>(null);
 
     async function load() {
         const data = await getAdminUsers();
@@ -80,7 +80,8 @@ export default function AdminPage() {
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-6 shadow-2xl flex flex-wrap items-center gap-x-6 gap-y-1">
                 <h2 className="text-white font-semibold">Founding spots</h2>
                 {spots === null ? <span className="text-slate-500 text-sm">Loading...</span>
-                    : spots.missing ? <span className="text-amber-400 text-sm">The founding coupon is not set up in Stripe yet (see docs/founding-offer.md).</span>
+                    : spots.mismatch ? <span className="text-red-400 text-sm">The FOUNDING40 coupon in Stripe does not have the new terms (40% off, 6 months, limit 40), so the offer is hidden on the site. Fix it in Stripe (docs/founding-offer.md).</span>
+                    : spots.missing ?<span className="text-amber-400 text-sm">The founding coupon is not set up in Stripe yet (see docs/founding-offer.md).</span>
                     : <span className="text-slate-200 text-sm"><b>{spots.used}</b> used of <b>{spots.max}</b> &middot; <b>{spots.remaining}</b> left</span>}
                 <span className="text-slate-500 text-xs">Counts the FOUNDING40 coupon only; brokerage grants are not counted.</span>
             </div>

@@ -103,9 +103,10 @@ export async function grantBrokerageAccess(input: { emails: string; plan: string
 }
 
 /** Founding spots used / left, read live from the Stripe coupon (admin panel). */
-export async function getFoundingSpots(): Promise<{ ok: boolean; used?: number; max?: number; remaining?: number; missing?: boolean }> {
+export async function getFoundingSpots(): Promise<{ ok: boolean; used?: number; max?: number; remaining?: number; missing?: boolean; mismatch?: boolean }> {
     await requireAdmin();
     const s = await getFoundingStatus({ fresh: true });
+    if (s.mismatch) return { ok: true, mismatch: true };
     if (s.used === null || s.max === null) return { ok: true, missing: true };
     return { ok: true, used: s.used, max: s.max, remaining: s.remaining ?? 0 };
 }
