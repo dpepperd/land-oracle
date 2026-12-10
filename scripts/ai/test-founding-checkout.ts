@@ -30,6 +30,7 @@ const check = (name: string, ok: boolean, detail = '') => results.push(`${ok ? '
     let x = await session({ plan: 'scout', interval: 'month' });
     check('monthly Scout: promotion-code box shown', x.s?.allow_promotion_codes === true, String(x.s?.allow_promotion_codes));
     check('monthly Scout: founding terms shown next to the button (monthly and annual wording)', /FOUNDING40/.test(note(x.s)) && /Monthly plans: 40% off your first 6 months/.test(note(x.s)) && /Annual plans: 40% off your first year/.test(note(x.s)), note(x.s).slice(0, 80));
+    check('checkout names the parent company (Fortune Oracle Media LLC) under the pay button', /product of Fortune Oracle Media LLC/.test(String(x.s?.custom_text?.after_submit?.message || '')));
     x = await session({ plan: 'pro', interval: 'month' });
     check('monthly Pro: code box shown', x.s?.allow_promotion_codes === true && note(x.s).includes('Pro $119.40/month'));
     x = await session({ plan: 'scout', interval: 'year' });

@@ -79,7 +79,11 @@ export async function POST(req: Request) {
         ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: 'cancel' as const } } } : {}),
       },
       ...(trial ? { payment_method_collection: 'always' as const } : {}),
-      ...(submitMessage ? { custom_text: { submit: { message: submitMessage } } } : {}),
+      // Stripe shows the legal entity (Fortune Oracle Media), so say plainly that it is the company behind Land Oracle.
+      custom_text: {
+        after_submit: { message: 'Land Oracle is a product of Fortune Oracle Media LLC. Fortune Oracle Media LLC is the seller you see on this page, and it may appear on your card statement.' },
+        ...(submitMessage ? { submit: { message: submitMessage } } : {}),
+      },
     });
     return NextResponse.json({ url: session.url });
   } catch (error: any) {
