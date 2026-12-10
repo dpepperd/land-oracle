@@ -98,6 +98,18 @@ const t = async (name: string, fn: () => any | Promise<any>) => { try { await fn
     assert.ok(!r.ok && /Access|denied|county/i.test(r.content), r.content.slice(0, 100));
   });
 
+  await t('Analyst tools refuse Texas / North Carolina clearly (no Florida data substituted)', async () => {
+    for (const [tool, input] of [['search_parcels', { state: 'TX', county: 'Bexar' }], ['search_parcels', { state: 'NC', county: 'Wake' }], ['find_place', { query: 'Main St, Austin TX', state: 'TX' }]] as const) {
+      const r = await executeTool(tool, input, admin);
+      assert.ok(!r.ok && JSON.parse(r.content).error === 'STATE_NOT_AVAILABLE' && /Florida only/.test(JSON.parse(r.content).message), `${tool} ${JSON.stringify(input)} -> ${r.content.slice(0, 120)}`);
+    }
+  });
+  await t('Analyst prompt says it covers Florida only and must not answer other states with Florida data', async () => {
+    const { systemPrompt } = await import('../../lib/ai/prompt');
+    const s = systemPrompt();
+    assert.ok(/you only have data for Florida right now/.test(s) && /Never answer another state's question with Florida data/.test(s));
+  });
+
   if (process.env.LIVE_GEOCODE === '1') {
     await t('LIVE Mapbox: the Blanding/College intersection resolves exactly', async () => {
       const r = await executeTool('find_place', { query: 'Blanding Blvd and College Dr, Middleburg FL' }, admin);

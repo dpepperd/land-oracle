@@ -60,8 +60,11 @@ export const searchSchema = z.object({
 });
 
 export const exportSchema = z.object({
-  /** Accepted only so a North Carolina request is refused clearly instead of silently exporting Florida data. */
+  /** Missing means Florida. 'NC' and 'TX' are the admin-only pilots (lib/pilotSearch.ts); they never reach Florida's export query. */
   state: z.enum(['FL', 'NC', 'TX']).optional(),
+  /** Pilot states: only parcels that look like vacant land, and land-use categories (same as the search). */
+  vacantOnly: z.boolean().optional(),
+  useCats: z.array(z.enum(LAND_USE_CAT_KEYS)).optional(),
   counties: z.array(z.string()).optional(),
   landUse: z.array(z.string()).optional(),
   ownerType: z.enum(['all', 'in_state', 'out_of_state']).optional(),

@@ -19,7 +19,7 @@ const check = (name: string, ok: boolean, detail: string) => results.push(`${ok 
   const post = async (route: any, url: string, body: any) => {
     const res = await route.POST(new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
     const text = await res.text(); let json: any = null; try { json = JSON.parse(text); } catch { /* csv */ }
-    return { status: res.status, json };
+    return { status: res.status, json, text };
   };
   const S = (b: any) => post(search, 'http://localhost/api/parcels/search', b);
   const keysOf = (r: any) => (r.json?.list || []).map((x: any) => x.parcel_key as string);
@@ -81,8 +81,10 @@ const check = (name: string, ok: boolean, detail: string) => results.push(`${ok 
   // Florida unaffected
   r = await S({ counties: ['Clay'], landUse: ['001'], limit: 50 });
   check('FL (no state) still Florida only', r.status === 200 && keysOf(r).length > 0 && keysOf(r).every((x: string) => x.startsWith('FL-')), `${keysOf(r).length} rows`);
-  r = await post(exportRoute, 'http://localhost/api/parcels/export', { state: 'TX', counties: ['Harris'] });
-  check('export with state TX: refused 400', r.status === 400, `status ${r.status}`);
+  r = await post(exportRoute, 'http://localhost/api/parcels/export', { state: 'TX', counties: ['Harris'], vacantOnly: true, acreageMin: 5 });
+  check('export with state TX (admin): CSV of Texas rows only', r.status === 200 && r.text.includes(',Harris,TX-') && !r.text.includes('FL-'), `status ${r.status}, ${r.text.length} bytes`);
+  r = await post(exportRoute, 'http://localhost/api/parcels/export', { counties: ['Clay'], landUse: ['001'] });
+  check('export with no state is still Florida only', r.status === 200 && r.text.includes('FL-') && !r.text.includes('TX-') && !r.text.includes('NC-'), `status ${r.status}, ${r.text.length} bytes`);
 
   as(user.clerk_id);
   r = await S({ state: 'TX', counties: ['Harris'], acreageMin: 1 });

@@ -4,6 +4,7 @@ import pool from '@/lib/db';
 import { TIER_QUOTAS } from '@/lib/counties';
 import { isClerkAdmin } from '@/lib/admin';
 import { getEntitlements } from '@/lib/entitlements';
+import { canUsePilotStates } from '@/lib/pilotAccess';
 import { countyCode } from '@/lib/parcels/key';
 
 export async function GET(request: Request) {
@@ -119,6 +120,7 @@ export async function GET(request: Request) {
       needsCountyRepick: ent.needsCountyRepick,
       subscriptionStatus: ent.subscriptionStatus,
       cancelAtPeriodEnd: ent.cancelAtPeriodEnd,
+      pilotStates: canUsePilotStates(ent),   // may this account use the Texas / North Carolina pilots (shows the state picker)
     });
   } catch (error) {
     console.error('Error fetching user counties:', error);

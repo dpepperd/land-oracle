@@ -114,8 +114,37 @@ const check = (name: string, ok: boolean, detail: string) => results.push(`${ok 
   check('NC ID search without a county: 400 county_required', r.status === 400 && r.json?.error === 'county_required', `status ${r.status}`);
 
   // ---- export guard + Florida export unchanged
-  let e = await post(exportRoute, 'http://localhost/api/parcels/export', { state: 'NC', counties: ['Clay'], acreageMin: 1 });
-  check('export with state NC: refused 400 (never exports Florida data)', e.status === 400 && e.json?.error === 'state_export_not_available', `status ${e.status}`);
+  // ---- CSV export (NC and TX pilots)
+  const X = (b: any) => post(exportRoute, 'http://localhost/api/parcels/export', b);
+  const lines = (t: string) => t.split(String.fromCharCode(10));
+  const csvRows = (t: string) => { const l = lines(t); return { head: l[0].split(','), n: l.length - 1 }; };
+  as(admin.clerk_id);
+  let e = await X({ state: 'NC', counties: ['Dare'], ownerType: 'out_of_state', vacantOnly: true, acreageMin: 10 });
+  const ec = csvRows(e.text);
+  check('NC export (admin): CSV with rows', e.status === 200 && ec.n > 0, `status ${e.status}, ${ec.n} rows`);
+  check('NC export: same rows as the search for the same filters', ec.n === (await S({ state: 'NC', counties: ['Dare'], ownerType: 'out_of_state', vacantOnly: true, acreageMin: 10, limit: 5000 })).json.list.length, `${ec.n} rows`);
+  check('NC export columns: state, owner, mailing, situs, acreage, vacant, last_sale_date, data_source; no sale price', ['state', 'owner_name', 'owner_address', 'owner_zip', 'property_address', 'acreage', 'likely_vacant', 'last_sale_date', 'data_source'].every((c) => ec.head.includes(c)) && !ec.head.some((c) => c.includes('price')), ec.head.join(' '));
+  check('NC export rows are all NC and credit NC OneMap', lines(e.text).slice(1).every((l) => l.startsWith('NC,')) && e.text.includes('NC OneMap'), 'ok');
+  e = await X({ state: 'TX', counties: ['Harris'], vacantOnly: true, acreageMin: 5, ownerType: 'out_of_state' });
+  const tc = csvRows(e.text);
+  check('TX export (admin): rows, all TX, no sale-date column', e.status === 200 && tc.n > 0 && !tc.head.includes('last_sale_date') && lines(e.text).slice(1).every((l) => l.startsWith('TX,')), `status ${e.status}, ${tc.n} rows`);
+  e = await X({ state: 'NC', counties: ['Clay'], parcelId: 'ab' });
+  check('NC export: 2-character ID search refused like the search (400)', e.status === 400, `status ${e.status}`);
+  e = await X({ state: 'NC', parcelId: '123' });
+  check('NC export ID search without a county: 400 county_required', e.status === 400 && e.json?.error === 'county_required', `status ${e.status}`);
+  e = await X({ state: 'NC', vacantOnly: true });
+  check('NC export with only a filter (no county, no area): 400 scope_required', e.status === 400 && e.json?.error === 'scope_required', `status ${e.status}`);
+  e = await X({ state: 'NC', counties: ['Atlantis'], acreageMin: 1 });
+  check('NC export unknown county: empty CSV, no error', e.status === 200 && e.text === '', `status ${e.status}`);
+  as(user.clerk_id);
+  e = await X({ state: 'NC', counties: ['Clay'], acreageMin: 1 });
+  check('NC export non-admin: refused 403 state_not_available', e.status === 403 && e.json?.error === 'state_not_available', `status ${e.status}`);
+  e = await X({ state: 'TX', counties: ['Harris'], acreageMin: 1 });
+  check('TX export non-admin: refused 403', e.status === 403, `status ${e.status}`);
+  as(null);
+  e = await X({ state: 'NC', counties: ['Clay'], acreageMin: 1 });
+  check('NC export signed out: 401', e.status === 401, `status ${e.status}`);
+  as(admin.clerk_id);
 
   console.log(results.join('\n'));
   await pool.end();

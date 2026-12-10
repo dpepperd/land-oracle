@@ -38,6 +38,7 @@ export default function Dashboard() {
 
   const [userTier, setUserTier] = useState<'demo' | 'paid'>('demo');
   const [userRole, setUserRole] = useState<string>('user'); // Admin Role
+  const [pilotStates, setPilotStates] = useState(false); // may use the Texas / North Carolina pilots (shows the state picker)
 
   const [parcels, setParcels] = useState<any[]>([]);
   const [geojson, setGeojson] = useState<any>({ type: 'FeatureCollection', features: [] });
@@ -66,6 +67,7 @@ export default function Dashboard() {
       .then(res => res.json())
       .then(data => {
          if (data.role) setUserRole(data.role); // Set Role
+         setPilotStates(!!data.pilotStates); // admins, plus granted accounts when the pilot states are opened to them
 
          if (data.selected) setUnlockedCounties(data.selected); // Set Unlocked Counties
 
@@ -259,7 +261,6 @@ export default function Dashboard() {
   };
 
   const handleExport = async (leadKeys?: string[]) => {
-    if (isPilotState(searchState)) { alert(`CSV export for ${searchState === 'TX' ? 'Texas' : 'North Carolina'} is not available yet.`); return; }
     // While the AI Analyst's parcels are on screen, export exactly those parcels (not the last filter search).
     const exportingLeads = Array.isArray(leadKeys);
     const exportingAi = !exportingLeads && !!aiResults;
@@ -267,7 +268,7 @@ export default function Dashboard() {
       const res = await fetch(exportingAi || exportingLeads ? '/api/assistant/export' : '/api/parcels/export', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(exportingLeads ? { keys: leadKeys!.slice(0, 60) } : exportingAi ? { keys: parcels.map((p: any) => p.parcel_key).filter(Boolean).slice(0, 60) } : withArea(filters, searchArea))
+        body: JSON.stringify(exportingLeads ? { keys: leadKeys!.slice(0, 60) } : exportingAi ? { keys: parcels.map((p: any) => p.parcel_key).filter(Boolean).slice(0, 60) } : buildSearchBody(filters, searchArea, searchState))
       });
       
       if (!res.ok) {
@@ -276,6 +277,7 @@ export default function Dashboard() {
           alert(j.message || 'Failed to export data');
           return;
         }
+        if (isPilotState(searchState)) { const j = await res.json().catch(() => ({})); if (j?.message) { alert(j.message); return; } } // pilot states: show the reason (Florida keeps its generic message)
         throw new Error('Export failed');
       }
       
@@ -371,7 +373,7 @@ export default function Dashboard() {
       )}
       
       {isPilotState(searchState) && (
-        <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : 'North Carolina'} pilot (admins only). {searchState === 'TX' ? TX_CREDIT : NC_CREDIT}</div>
+        <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : 'North Carolina'} pilot (early access). {searchState === 'TX' ? TX_CREDIT : NC_CREDIT}</div>
       )}
 
       {!aiResults && hasScope && areaCleared && (
@@ -411,7 +413,7 @@ export default function Dashboard() {
             initialFilters={areaFilters}
             searchState={searchState}
             onStateChange={handleStateChange}
-            isAdmin={userRole === 'admin'}
+            isAdmin={userRole === 'admin' || pilotStates}
             onFilterChange={(f: any) => setFilters(stripArea(f))}
             onClearArea={() => { setSearchArea(null); setClearShapeSignal((n) => n + 1); }}
             userTier={userTier}
