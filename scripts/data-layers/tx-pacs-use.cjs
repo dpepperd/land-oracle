@@ -1,11 +1,11 @@
-// Fill Travis County's land use (Texas state property class) from Travis CAD's certified appraisal export.
+// Fill a Texas county's land use (state property class) from the county appraisal district's certified export in the PACS "Appraisal Export" layout (Travis, Galveston, ... use it).
 // Source: https://traviscad.org/publicinformation  ("Certified Appraisal Export", file PROP.TXT; fixed width, layout in the Export Layout zip).
 // Step 1 (extract): the codes are pulled from PROP.TXT into a small TSV (prop_id, type, land_state_cd, imprv_state_cd) - see docs/texas-pilot.md.
-// Step 2 (this script): match them to public.parcels_tx (county 'Travis') by property ID and set use_code, use_desc, likely_vacant the same way
+// Step 2 (this script): match them to public.parcels_tx (one county) by property ID and set use_code, use_desc, likely_vacant the same way
 // load-tx-parcels.cjs does for the other counties.
 //
-//   node scripts/data-layers/tx-travis-use.cjs <codes.tsv>           TEST: runs on a temporary copy only; nothing in parcels_tx changes
-//   node scripts/data-layers/tx-travis-use.cjs <codes.tsv> --apply   WRITES parcels_tx (only Travis rows that have no use_code yet), after saving a backup CSV
+//   node scripts/data-layers/tx-pacs-use.cjs <codes.tsv> --county=Travis           TEST: runs on a temporary copy only; nothing in parcels_tx changes
+//   node scripts/data-layers/tx-pacs-use.cjs <codes.tsv> --county=Travis --apply   WRITES parcels_tx (only rows of that county that have no use_code yet), after saving a backup CSV
 //
 // Re-runnable: rows that already have a use_code are never touched.
 require('dotenv').config({ path: '.env.local', quiet: true });
@@ -27,7 +27,9 @@ function landUse(raw) {
 (async () => {
   const file = process.argv[2];
   const apply = process.argv.includes('--apply');
-  if (!file || !fs.existsSync(file)) { console.error('usage: node tx-travis-use.cjs <codes.tsv> [--apply]'); process.exit(1); }
+  const COUNTY = (process.argv.find((a) => a.startsWith('--county=')) || '').slice(9);
+  if (!COUNTY) { console.error('give --county=<County name as in parcels_tx>'); process.exit(1); }
+  if (!file || !fs.existsSync(file)) { console.error('usage: node tx-pacs-use.cjs <codes.tsv> [--apply]'); process.exit(1); }
 
   // Read the extracted codes: prop_id \t type \t land_state_cd \t imprv_state_cd
   const ids = [], codes = [], descs = [], vac = [];
@@ -50,36 +52,36 @@ function landUse(raw) {
     }
     const key = "regexp_replace(p.parcel_id, '-D[0-9]+$', '')";
 
-    // Work table: the real table in --apply mode, otherwise a temporary copy of just the Travis rows.
+    // Work table: the real table in --apply mode, otherwise a temporary copy of just the county's rows.
     let target = 'public.parcels_tx';
     if (!apply) {
-      await c.query("CREATE TEMP TABLE test_parcels AS SELECT gid, parcel_id, county, use_code, use_desc, likely_vacant FROM public.parcels_tx WHERE county = 'Travis'");
+      await c.query(`CREATE TEMP TABLE test_parcels AS SELECT gid, parcel_id, county, use_code, use_desc, likely_vacant FROM public.parcels_tx WHERE county = '${COUNTY}'`);
       target = 'test_parcels';
     }
-    const before = (await c.query(`SELECT count(*)::int n, count(use_code)::int has, count(*) FILTER (WHERE likely_vacant)::int vac FROM ${target} WHERE county = 'Travis'`)).rows[0];
-    console.log(`before: ${before.n} Travis rows, ${before.has} with a use code, ${before.vac} marked likely vacant`);
+    const before = (await c.query(`SELECT count(*)::int n, count(use_code)::int has, count(*) FILTER (WHERE likely_vacant)::int vac FROM ${target} WHERE county = '${COUNTY}'`)).rows[0];
+    console.log(`before: ${before.n} ${COUNTY} rows, ${before.has} with a use code, ${before.vac} marked likely vacant`);
 
     if (apply) {
-      const backup = path.join(__dirname, `tx-travis-use-backup-${Date.now()}.csv`);
-      const rows = (await c.query(`SELECT gid, use_code, use_desc, likely_vacant FROM public.parcels_tx p WHERE county = 'Travis' AND use_code IS NULL AND EXISTS (SELECT 1 FROM t_codes t WHERE t.prop_id = ${key})`)).rows;
+      const backup = path.join(__dirname, `tx-pacs-use-backup-${Date.now()}.csv`);
+      const rows = (await c.query(`SELECT gid, use_code, use_desc, likely_vacant FROM public.parcels_tx p WHERE county = '${COUNTY}' AND use_code IS NULL AND EXISTS (SELECT 1 FROM t_codes t WHERE t.prop_id = ${key})`)).rows;
       fs.writeFileSync(backup, 'gid,use_code,use_desc,likely_vacant\n' + rows.map((r) => `${r.gid},${r.use_code ?? ''},${r.use_desc ?? ''},${r.likely_vacant ?? ''}`).join('\n'));
       console.log(`backup of ${rows.length} rows saved: ${backup}`);
       await c.query('BEGIN');
     }
 
     const upd = await c.query(`UPDATE ${target} p SET use_code = t.code, use_desc = t.descr, likely_vacant = t.vacant
-      FROM t_codes t WHERE p.county = 'Travis' AND p.use_code IS NULL AND t.prop_id = ${key}`);
+      FROM t_codes t WHERE p.county = '${COUNTY}' AND p.use_code IS NULL AND t.prop_id = ${key}`);
     console.log(`${apply ? 'UPDATED' : 'would update (test copy)'}: ${upd.rowCount} rows`);
 
-    const after = (await c.query(`SELECT count(*)::int n, count(use_code)::int has, count(*) FILTER (WHERE likely_vacant)::int vac FROM ${target} WHERE county = 'Travis'`)).rows[0];
+    const after = (await c.query(`SELECT count(*)::int n, count(use_code)::int has, count(*) FILTER (WHERE likely_vacant)::int vac FROM ${target} WHERE county = '${COUNTY}'`)).rows[0];
     console.log(`after: ${after.has} of ${after.n} have a use code (${(100 * after.has / after.n).toFixed(1)}%), ${after.vac} likely vacant`);
-    const dist = (await c.query(`SELECT left(use_code,1) cls, count(*)::int n FROM ${target} WHERE county = 'Travis' AND use_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC`)).rows;
+    const dist = (await c.query(`SELECT left(use_code,1) cls, count(*)::int n FROM ${target} WHERE county = '${COUNTY}' AND use_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC`)).rows;
     console.log('by class: ' + dist.map((d) => `${d.cls}=${d.n}`).join(' '));
 
     if (apply) { await c.query('COMMIT'); console.log('committed'); }
     else {
-      const real = (await c.query("SELECT count(use_code)::int has FROM public.parcels_tx WHERE county = 'Travis'")).rows[0];
-      console.log(`check: real table still has ${real.has} Travis rows with a use code (unchanged by this test)`);
+      const real = (await c.query(`SELECT count(use_code)::int has FROM public.parcels_tx WHERE county = '${COUNTY}'`)).rows[0];
+      console.log(`check: real table still has ${real.has} ${COUNTY} rows with a use code (unchanged by this test)`);
     }
   } catch (e) {
     await c.query('ROLLBACK').catch(() => {});

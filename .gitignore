@@ -58,3 +58,4 @@ dump.sql
 # --- logs containing owner PII ---
 verify_*.txt
 scripts/data-layers/tx-travis-use-backup-*.csv
+scripts/data-layers/tx-pacs-use-backup-*.csv
