@@ -127,6 +127,7 @@ export default function Dashboard() {
       return;
     }
     setAreaCleared(false);
+    setAiResults(null);   // a real search (filters or a drawn shape) replaces the AI Analyst's parcels, so drop its banner and export mode
 
     // Nothing to search yet: show the empty start screen and do not call the server.
     if (!hasScope) {
