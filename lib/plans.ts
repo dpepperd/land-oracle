@@ -24,7 +24,10 @@ export const FLORIDA_COUNTY_COUNT = 67;
 // Founding offer: 40% off the first 6 paid months, first 40 subscribers. The Stripe coupon is `couponId` (repeating, 6 months,
 // max 40 uses); customers type `code`. An earlier "40% off for life, 20 spots" coupon also had the id FOUNDING40 and was deleted in
 // Stripe; because a coupon's terms cannot be edited, the site checks the coupon's terms (couponMatchesOffer) before showing the offer.
-export const FOUNDING = { code: 'FOUNDING40', couponId: 'FOUNDING40', percentOff: 40, maxRedemptions: 40, months: 6 };
+// The LIVE coupon was created in the Stripe Dashboard with Stripe's own random id (rdmBzspy; ids cannot be edited), while the test-mode
+// coupon made by scripts/stripe/setup-products.js has the id FOUNDING40. The customer-facing code is FOUNDING40 in both.
+const LIVE_COUPON_ID = 'rdmBzspy';
+export const FOUNDING = { code: 'FOUNDING40', couponId: String(process.env.STRIPE_SECRET_KEY || '').startsWith('sk_live') ? LIVE_COUPON_ID : 'FOUNDING40', percentOff: 40, maxRedemptions: 40, months: 6 };
 
 /** True only if a Stripe coupon has exactly the founding terms: 40% off, repeating for 6 months, at most 40 uses. */
 export const couponMatchesOffer = (c: { percent_off?: number | null; duration?: string | null; duration_in_months?: number | null; max_redemptions?: number | null; amount_off?: number | null }) =>
