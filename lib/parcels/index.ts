@@ -52,7 +52,14 @@ export const searchFilters = z.object({
   minYearsSinceLastSale: z.number().min(0).max(100).optional(),
   maxYearsSinceLastSale: z.number().min(0).max(100).optional(),
   floodZones: z.array(z.string().min(1).max(10)).max(10).optional(),
-  sort: z.enum(['jv_desc', 'jv_asc', 'acreage_desc', 'acreage_asc']).default('jv_desc'),
+  /** Only parcels within radiusMiles of a point (lat/lon from the find_place tool). Distance is from the point to the parcel boundary, in miles. */
+  near: z.object({
+    lat: z.number().min(-90).max(90),
+    lon: z.number().min(-180).max(180),
+    radiusMiles: z.number().min(0.1).max(10).default(1),
+  }).optional(),
+  /** Default: nearest first when `near` is given, otherwise highest just value first. */
+  sort: z.enum(['jv_desc', 'jv_asc', 'acreage_desc', 'acreage_asc', 'distance_asc']).optional(),
   limit: z.number().int().min(1).max(50).default(25),
 });
 export type SearchFilters = z.input<typeof searchFilters>;
@@ -63,6 +70,8 @@ export interface ParcelRow {
   owner_name: string | null; mail_address: string | null; absentee: boolean;
   last_sale_date: string | null; last_sale_price: number | null; years_since_last_sale: number | null;
   lat: number | null; lon: number | null;
+  /** Only present for searches with `near`: miles from the search point to the parcel boundary. */
+  distance_miles?: number;
 }
 export interface SearchResult { total: number; returned: number; truncated: boolean; counties: string[]; rows: ParcelRow[]; notes: string[] }
 
@@ -81,6 +90,7 @@ function mapRow(r: any, state: string = DEFAULT_STATE): ParcelRow {
     mail_address: join(r.own_addr1, r.own_addr2, r.own_city, r.own_state, r.own_zipcd) || null,
     absentee, last_sale_date: dateStr(r.last_sale_date), last_sale_price: num(r.last_sale_price),
     years_since_last_sale: yearsSince(r.last_sale_date), lat: num(r.latitude), lon: num(r.longitude),
+    ...(r.dist_mi !== undefined && r.dist_mi !== null ? { distance_miles: Math.round(Number(r.dist_mi) * 100) / 100 } : {}),
   };
 }
 
@@ -131,15 +141,29 @@ export async function searchParcels(userId: string, rawFilters: SearchFilters): 
                  AND ST_Intersects(fh.geom_safe, ST_PointOnSurface(c.geom))
                  AND (upper(fh.fld_zone) = ANY($${zi}::text[])${sfha ? " OR fh.sfha_tf = 'T'" : ''}))`);
   }
-  const order = { jv_desc: 'c.jv DESC NULLS LAST', jv_asc: 'c.jv ASC NULLS LAST', acreage_desc: 'c.acreage DESC NULLS LAST', acreage_asc: 'c.acreage ASC NULLS LAST' }[f.sort];
+  // Distance filter: bounding box first (uses the geometry index), then the exact distance in meters.
+  const pt = () => { p.push(f.near!.lon); const a = p.length; p.push(f.near!.lat); const b = p.length; return `ST_SetSRID(ST_MakePoint($${a}::float8,$${b}::float8),4326)`; };
+  let distSelect = '';
+  let whereParamCount = -1;   // the count query must receive only the parameters its WHERE uses; the rows query also gets the select-list point
+  if (f.near) {
+    p.push(f.near.radiusMiles / 50 + 0.002); const dI = p.length;
+    where.push(`c.geom && ST_Expand(${pt()}, $${dI}::float8)`);
+    p.push(f.near.radiusMiles * 1609.344); const mI = p.length;
+    where.push(`ST_DWithin(c.geom::geography, ${pt()}::geography, $${mI}::float8)`);
+    whereParamCount = p.length;
+    distSelect = `, ST_Distance(c.geom::geography, ${pt()}::geography) / 1609.344 AS dist_mi`;
+  }
+  const sortKey = f.sort ?? (f.near ? 'distance_asc' : 'jv_desc');
+  if (sortKey === 'distance_asc' && !f.near) throw new InputError('Sorting by distance needs a "near" point.');
+  const order = { jv_desc: 'c.jv DESC NULLS LAST', jv_asc: 'c.jv ASC NULLS LAST', acreage_desc: 'c.acreage DESC NULLS LAST', acreage_asc: 'c.acreage ASC NULLS LAST', distance_asc: 'dist_mi ASC' }[sortKey];
   const W = where.join('\n AND ');
 
   const [countRows, rows] = await Promise.all([
-    run(`SELECT count(*)::int AS n FROM parcels_current c WHERE ${W}`, p),
+    run(`SELECT count(*)::int AS n FROM parcels_current c WHERE ${W}`, whereParamCount < 0 ? p : p.slice(0, whereParamCount)),
     run(
       `SELECT c.co_no, c.match_key, c.parcel_key, c.parcel_id, c.county, c.use_code, c.acreage, c.jv, c.own_name, c.own_addr1, c.own_addr2,
               c.own_city, c.own_state, c.own_zipcd, c.phy_addr1, c.phy_city, c.latitude, c.longitude,
-              c.sale1_date AS last_sale_date, c.sale_prc1 AS last_sale_price
+              c.sale1_date AS last_sale_date, c.sale_prc1 AS last_sale_price${distSelect}
          FROM parcels_current c WHERE ${W} ORDER BY ${order} LIMIT ${f.limit}`,
       p,
     ),
