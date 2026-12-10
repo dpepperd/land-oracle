@@ -6,6 +6,7 @@ import { addSellerSignalConditions } from '@/lib/sellerSignals';
 import { exportSchema } from '@/lib/validation';
 import { z } from 'zod';
 import { LIVE_COUNTIES, filterAllowedCounties } from '@/lib/counties';
+import { floridaOnlyOrAll } from '@/lib/stateCounties';
 import { countyCode, countyName } from '@/lib/parcels/key';
 import { toCSV } from '@/lib/csv';
 import { cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
@@ -175,7 +176,7 @@ export async function POST(request: Request) {
     }
 
     // 8. County Entitlements
-    const allowedCounties = ent.counties;
+    const allowedCounties = floridaOnlyOrAll(ent.counties);
     let finalCounties: string[] = [];
     if (counties && counties.length > 0) {
         if (allowedCounties === 'all') finalCounties = counties;

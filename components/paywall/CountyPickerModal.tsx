@@ -7,7 +7,7 @@ import { useAuth } from '@clerk/nextjs';
 import { useRouter } from 'next/navigation';
 import { Loader2, MapPin, X } from 'lucide-react';
 import { checkEntitlementsAction, setCountiesAction } from '@/app/actions/territories';
-import { FLORIDA_COUNTIES, canonCounty } from '@/lib/counties';
+import { COUNTY_STATES, STATE_LABEL, countyKey, countyNamesFor, normalizeCountyKey, parseCountyKey, type CountyState } from '@/lib/stateCounties';
 import { shouldOpenCountyPicker } from '@/lib/county-picker';
 
 export default function CountyPickerModal() {
@@ -21,20 +21,23 @@ export default function CountyPickerModal() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hadSelection, setHadSelection] = useState(false);
+  const [pilot, setPilot] = useState(false);
+  const [tab, setTab] = useState<CountyState>('FL');
 
   useEffect(() => {
     if (!isLoaded || !userId) return;
     checkEntitlementsAction().then((ent) => {
       if (!ent || ent.counties === 'all') return;
-      const cur = ent.counties.map((c) => FLORIDA_COUNTIES.find((f) => canonCounty(f) === canonCounty(c)) ?? c);
+      const cur = ent.counties.map((c) => normalizeCountyKey(c) ?? c);
+      setPilot(!!ent.pilotStates);
       setAllowance(ent.allowance); setRepick(ent.needsCountyRepick); setSelected(cur); setHadSelection(cur.length > 0);
       if (shouldOpenCountyPicker({ tier: ent.tier, trialActive: ent.trialActive, needsCountyRepick: ent.needsCountyRepick, allowance: ent.allowance, selectedCount: cur.length })) setOpen(true);
     }).catch((e) => console.error('Entitlement check failed', e));
   }, [isLoaded, userId]);
 
-  const list = useMemo(() => FLORIDA_COUNTIES.filter((c) => c.toLowerCase().includes(query.trim().toLowerCase())), [query]);
+  const list = useMemo(() => countyNamesFor(tab).filter((c) => c.toLowerCase().includes(query.trim().toLowerCase())), [query, tab]);
   const full = selected.length >= allowance;
-  const toggle = (c: string) => setSelected((s) => (s.includes(c) ? s.filter((x) => x !== c) : s.length >= allowance ? s : [...s, c]));
+  const toggle = (name: string) => { const k = countyKey(tab, name); setSelected((s) => (s.includes(k) ? s.filter((x) => x !== k) : s.length >= allowance ? s : [...s, k])); };
 
   const save = async () => {
     setBusy(true); setError(null);
@@ -66,11 +69,20 @@ export default function CountyPickerModal() {
               : `Your plan includes ${allowance} ${allowance === 1 ? 'county' : 'counties'}. Pick where you work; you can change them later.`}
           </p>
           <p className="mt-2 text-blue-400 text-sm font-semibold">{selected.length} of {allowance} selected</p>
+          {pilot && (
+            <div className="mt-3 flex justify-center gap-2">
+              {COUNTY_STATES.map((s) => {
+                const n = selected.filter((k) => parseCountyKey(k).state === s).length;
+                return <button key={s} onClick={() => { setTab(s); setQuery(''); }} className={`px-3 py-1.5 rounded-lg text-sm border ${tab === s ? 'bg-blue-600/20 border-blue-500 text-white' : 'border-slate-700 text-slate-300 hover:border-slate-500'}`}>{STATE_LABEL[s]}{n > 0 ? ` (${n})` : ''}</button>;
+              })}
+            </div>
+          )}
+          {pilot && <p className="mt-2 text-slate-500 text-xs">Counties in any state count toward your allowance.</p>}
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search counties..." className="mt-3 w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/60" />
         </div>
         <div className="px-6 py-3 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2">
           {list.map((c) => {
-            const on = selected.includes(c); const disabled = !on && full;
+            const on = selected.includes(countyKey(tab, c)); const disabled = !on && full;
             return (
               <button key={c} onClick={() => toggle(c)} disabled={disabled}
                 className={`flex items-center gap-2 text-left px-3 py-2 rounded-lg border text-sm transition ${on ? 'bg-blue-600/20 border-blue-500 text-white' : disabled ? 'border-slate-800 text-slate-600 cursor-not-allowed' : 'border-slate-700 text-slate-300 hover:border-slate-500'}`}>

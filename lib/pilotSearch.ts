@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import pool from '@/lib/db';
 import { getEntitlements, trackExport } from '@/lib/entitlements';
 import { canUsePilotStates } from '@/lib/pilotAccess';
+import { selectedNamesFor } from '@/lib/stateCounties';
 import { absenteeSqlFor, addSellerSignalConditions } from '@/lib/sellerSignals';
 import type { searchSchema } from '@/lib/validation';
 import { likePattern } from '@/lib/searchText';
@@ -32,11 +33,24 @@ export interface PilotConfig {
 
 const EMPTY = { geojson: { type: 'FeatureCollection', features: [] }, list: [], count: 0 };
 
-/** Pilot gate: admins only (and, when PILOT_STATES_OPEN_TO=grants, accounts with an active admin grant). Returns the refusal, or null when allowed. */
-async function gate(cfg: PilotConfig, userId: string): Promise<NextResponse | null> {
-  let allowed = false;
-  try { allowed = canUsePilotStates(await getEntitlements(userId)); } catch { allowed = false; }
-  return allowed ? null : NextResponse.json({ error: 'state_not_available', message: `${cfg.label} is not available yet.` }, { status: 403 });
+/**
+ * Pilot gate. Who may use NC/TX is set by PILOT_STATES_OPEN_TO (see lib/pilotAccess.ts). Admins may search every county; everyone else only the counties
+ * they picked for this state (a county in any state counts toward the plan's allowance). Returns the refusal, or the body narrowed to the allowed counties.
+ */
+async function scope<B extends { counties?: string[] }>(cfg: PilotConfig, body: B, userId: string): Promise<{ response: NextResponse } | { body: B }> {
+  let ent;
+  try { ent = await getEntitlements(userId); } catch { ent = null; }
+  if (!ent || !canUsePilotStates(ent)) return { response: NextResponse.json({ error: 'state_not_available', message: `${cfg.label} is not available yet.` }, { status: 403 }) };
+  if (ent.isAdmin || ent.counties === 'all') return { body };
+  const mine = selectedNamesFor(ent.counties, cfg.state);
+  if (mine.length === 0) return { response: NextResponse.json({ error: 'county_required', needsCounties: true, message: `Pick your ${cfg.label} counties first. Counties in any state count toward your plan's county allowance.` }, { status: 403 }) };
+  const mineCodes = new Set(mine.map((n) => cfg.countyCode(n)).filter((n): n is number => n !== null));
+  if (body.counties && body.counties.length > 0) {
+    const ok = body.counties.filter((c) => { const code = cfg.countyCode(c); return code !== null && mineCodes.has(code); });
+    if (ok.length === 0) return { response: NextResponse.json({ error: 'county_not_included', message: `That county is not one of your ${cfg.label} counties. Change your counties to search it.` }, { status: 403 }) };
+    return { body: { ...body, counties: ok } };
+  }
+  return { body: { ...body, counties: mine } };
 }
 
 type Filter = { kind: 'ok'; conditions: string[]; values: any[]; valIdx: number } | { kind: 'empty' } | { kind: 'error'; response: NextResponse };
@@ -127,9 +141,10 @@ function buildPilotFilter(cfg: PilotConfig, body: FilterBody): Filter {
   return { kind: 'ok', conditions, values, valIdx };
 }
 
-export async function searchPilot(cfg: PilotConfig, body: SearchBody, userId: string): Promise<NextResponse> {
-  const refused = await gate(cfg, userId);
-  if (refused) return refused;
+export async function searchPilot(cfg: PilotConfig, rawBody: SearchBody, userId: string): Promise<NextResponse> {
+  const sc = await scope(cfg, rawBody, userId);
+  if ('response' in sc) return sc.response;
+  const body = sc.body;
   const { limit = 500 } = body;
 
   const f = buildPilotFilter(cfg, body);
@@ -184,9 +199,10 @@ const EXPORT_MAX_ROWS = 5000;
  * Columns are the ones that are true for these states: the property address is the SITUS address only (never the owner's mailing address passed off as the
  * property), there is no sale price, and Texas has no sale date at all.
  */
-export async function exportPilot(cfg: PilotConfig, body: FilterBody, userId: string): Promise<NextResponse> {
-  const refused = await gate(cfg, userId);
-  if (refused) return refused;
+export async function exportPilot(cfg: PilotConfig, rawBody: FilterBody, userId: string): Promise<NextResponse> {
+  const sc = await scope(cfg, rawBody, userId);
+  if ('response' in sc) return sc.response;
+  const body = sc.body;
 
   const f = buildPilotFilter(cfg, body);
   if (f.kind === 'error') return f.response;

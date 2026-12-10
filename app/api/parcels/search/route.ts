@@ -13,6 +13,7 @@ import { ABSENTEE_SQL, addSellerSignalConditions } from '@/lib/sellerSignals';
 import { searchNc } from '@/lib/ncSearch';
 import { searchTx } from '@/lib/txSearch';
 import { cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
+import { floridaOnlyOrAll } from '@/lib/stateCounties';
 
 /**
  * ULTIMATE SPATIAL SEARCH FIX - January 2026
@@ -186,7 +187,7 @@ export async function POST(request: Request) {
 
     // 8. County Entitlements (Required)
     const entitlements = await getEntitlements(userId);
-    const allowedCounties = entitlements.counties;
+    const allowedCounties = floridaOnlyOrAll(entitlements.counties);
     // Daily cap on rows seen through search (admins exempt). Over the cap: refused. Near it: fewer rows, with a note.
     const dailyCap = dailyRowLimitFor(entitlements.tier, entitlements.isAdmin, entitlements.subscriptionStatus === 'trialing');
     const rowCap = applyRowCap(dailyCap, dailyCap === null ? null : await rowsUsedToday(userId), limit);

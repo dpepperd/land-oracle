@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, X } from 'lucide-react';
 import type { BillingSummary } from '@/lib/billing-summary';
+import { countyLabel } from '@/lib/stateCounties';
 
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : null);
 
@@ -68,7 +69,7 @@ export default function SubscriptionBanner() {
     ? 'All 67 Florida counties'
     : summary.allowance != null && summary.counties.length < summary.allowance
       ? `${summary.allowance} ${summary.allowance === 1 ? 'county' : 'counties'}: pick where you work to start searching`
-      : `${summary.counties.length} ${summary.counties.length === 1 ? 'county' : 'counties'}: ${summary.counties.join(', ')}`;
+      : `${summary.counties.length} ${summary.counties.length === 1 ? 'county' : 'counties'}: ${summary.counties.map(countyLabel).join(', ')}`;
   const exportsLine = summary.exportsPerMonth === 'unlimited' ? 'Unlimited CSV exports' : `${summary.exportsPerMonth?.toLocaleString('en-US')} CSV export rows a month`;
 
   return (

@@ -2,6 +2,8 @@ import pool from './db';
 import { PLANS, FLORIDA_COUNTY_COUNT } from './plans';
 import { GRANT_STATUS, expireGrantIfDue } from './grants';
 import { TRIAL_EXPORT_CAP, isTrialing } from './trial';
+import { normalizeCountyKey, isPilotCountyKey } from './stateCounties';
+import { canUsePilotStates } from './pilotAccess';
 
 export type Tier = 'free' | 'scout' | 'pro' | 'statewide' | 'enterprise';
 
@@ -114,7 +116,14 @@ export async function claimCounty(clerkId: string, county: string): Promise<{ ok
 export async function setCounties(clerkId: string, counties: string[]): Promise<{ ok: boolean; error?: string }> {
   const e = await getEntitlements(clerkId);
   if (e.counties === 'all') return { ok: true };
-  const unique = [...new Set(counties)];
+  const keys: string[] = [];
+  for (const raw of counties) {
+    const k = normalizeCountyKey(String(raw));
+    if (!k) return { ok: false, error: 'Unknown county: ' + String(raw).slice(0, 40) };
+    if (isPilotCountyKey(k) && !canUsePilotStates(e)) return { ok: false, error: 'Texas and North Carolina counties are not open on your account yet.' };
+    keys.push(k);
+  }
+  const unique = [...new Set(keys)];
   if (unique.length > e.allowance) return { ok: false, error: `Your plan includes ${e.allowance} ${e.allowance === 1 ? 'county' : 'counties'}.` };
   const client = await pool.connect();
   try {

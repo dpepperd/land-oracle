@@ -4,6 +4,7 @@ import { clerkClient } from '@clerk/nextjs/server';
 import pool from '@/lib/db';
 import { isClerkAdmin } from '@/lib/admin';
 import { canonCounty } from '@/lib/counties';
+import { floridaOnly } from '@/lib/stateCounties';
 import { getEntitlements, type Tier } from '@/lib/entitlements';
 
 export class AccessError extends Error {
@@ -55,7 +56,8 @@ export async function resolveAccess(userId: string): Promise<Access> {
   let ent;
   try { ent = await getEntitlements(userId); } catch { throw new AccessError('Account not found'); }
   if (ent.counties === 'all') return { userId, isAdmin, tier: ent.tier, counties: 'all', countyList: 'all' };
-  return { userId, isAdmin, tier: ent.tier, counties: new Set(ent.counties.map(canonCounty)), countyList: ent.counties };
+  const fl = floridaOnly(ent.counties);
+  return { userId, isAdmin, tier: ent.tier, counties: new Set(fl.map(canonCounty)), countyList: fl };
 }
 
 export function canReadCounty(a: Access, county: string): boolean {

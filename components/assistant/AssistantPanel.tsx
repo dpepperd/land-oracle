@@ -120,6 +120,15 @@ export default function AssistantPanel({ standalone = false }: { standalone?: bo
   const channelRef = useRef<BroadcastChannel | null>(null);
   const ackRef = useRef(false);
 
+  // The dashboard's state picker (the Analyst only knows Florida for now)
+  const [mapState, setMapState] = useState('FL');
+  useEffect(() => {
+    try { setMapState(sessionStorage.getItem('lo:search-state') || 'FL'); } catch { /* ignore */ }
+    const h = (e: Event) => setMapState(String((e as CustomEvent).detail ?? 'FL'));
+    window.addEventListener('landoracle:search-state', h);
+    return () => window.removeEventListener('landoracle:search-state', h);
+  }, []);
+
   // Remember the bigger/smaller choice
   useEffect(() => { try { setExpanded(localStorage.getItem(EXPANDED_KEY) === '1'); } catch { /* ignore */ } }, []);
   const toggleExpanded = () => setExpanded((v) => { const n = !v; try { localStorage.setItem(EXPANDED_KEY, n ? '1' : '0'); } catch { /* ignore */ } return n; });
@@ -259,6 +268,9 @@ export default function AssistantPanel({ standalone = false }: { standalone?: bo
               <button onClick={() => (standalone ? window.close() : setIsOpen(false))} title="Close" className="text-slate-400 hover:text-white"><X size={20} /></button>
             </div>
           </div>
+          {(mapState === 'TX' || mapState === 'NC') && (
+            <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-500/30 text-amber-200 text-xs">AI Analyst: Florida only for now. You are viewing {mapState === 'TX' ? 'Texas' : 'North Carolina'}; the Analyst answers questions about Florida parcels.</div>
+          )}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map((m) => (
               <div key={m.id} className={`flex gap-3 ${m.role === 'user' ? 'flex-row-reverse' : ''}`}>

@@ -13,10 +13,10 @@ import { TRIAL_DAYS, addDays, consentText, trialAllowedFor } from "@/lib/trial";
 const usd = (n: number) => `$${n.toLocaleString()}`;
 
 // Only features that exist in the app today (see report for what was left out).
-function features(id: PlanId, aiEnabled: boolean, aiQuestions: { pro: number; statewide: number }): { text: string; soon?: boolean }[] {
+function features(id: PlanId, aiEnabled: boolean, aiQuestions: { pro: number; statewide: number }, multiState = false): { text: string; soon?: boolean }[] {
   const p = PLANS[id];
   return [
-    { text: p.counties === 'all' ? 'All 67 Florida counties' : `${p.counties} Florida ${p.counties === 1 ? 'county' : 'counties'} of your choice` },
+    { text: p.counties === 'all' ? 'All 67 Florida counties' : `${p.counties} ${multiState ? '' : 'Florida '}${p.counties === 1 ? 'county' : 'counties'} of your choice${multiState ? ' in Florida, Texas or North Carolina' : ''}` },
     { text: p.exportsPerMonth === 'unlimited' ? 'Unlimited CSV exports' : `CSV exports: ${p.exportsPerMonth.toLocaleString()} rows/month` },
     { text: 'Owner + mailing address from county tax rolls' },
     { text: 'Recent qualified sales (2026 tax roll)' },
@@ -25,7 +25,7 @@ function features(id: PlanId, aiEnabled: boolean, aiQuestions: { pro: number; st
   ];
 }
 
-export default function PricingClient({ aiEnabled, founding, foundingRemaining = null, aiQuestions, trialEnabled = false }: { aiEnabled: boolean; founding: boolean; foundingRemaining?: number | null; aiQuestions: { pro: number; statewide: number }; trialEnabled?: boolean }) {
+export default function PricingClient({ aiEnabled, founding, foundingRemaining = null, aiQuestions, trialEnabled = false, multiState = false }: { multiState?: boolean; aiEnabled: boolean; founding: boolean; foundingRemaining?: number | null; aiQuestions: { pro: number; statewide: number }; trialEnabled?: boolean }) {
   const { isSignedIn } = useAuth();
   const [billing, setBilling] = useState<Interval>('month');
   const [addons, setAddons] = useState<Record<string, number>>({ scout: 0, pro: 0 });
@@ -104,7 +104,7 @@ export default function PricingClient({ aiEnabled, founding, foundingRemaining =
                 <p className="text-xs text-muted-foreground h-5 mt-1">{billing === 'year' && `(=${usd(annualPerMonth(price))}/mo)`}</p>
 
                 <div className="flex-1 space-y-3 my-6">
-                  {features(p.id, aiEnabled, aiQuestions).map((f) => (
+                  {features(p.id, aiEnabled, aiQuestions, multiState).map((f) => (
                     <div key={f.text} className="flex items-start gap-3">
                       <Check className="w-5 h-5 shrink-0 text-blue-500" />
                       <span className="text-sm text-foreground/80 leading-snug">

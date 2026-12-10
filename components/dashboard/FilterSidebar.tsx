@@ -5,6 +5,7 @@ import { Layers, X, Ruler, Edit2, CheckCircle2, ScanSearch, Eye, EyeOff, Lock, M
 import { NC_COUNTY_NAMES } from '@/lib/ncStates';
 import { LAND_USE_CATS } from '@/lib/landUseCats';
 import { TX_COUNTY_NAMES } from '@/lib/txStates';
+import { selectedNamesFor } from '@/lib/stateCounties';
 import { STATE_NOTES, isPilotState, type SearchState } from '@/lib/searchState';
 
 /**
@@ -154,6 +155,8 @@ interface FilterSidebarProps {
   initialFilters: any;
   userTier?: string;
   unlockedCounties?: string[];
+  /** Picked counties (stored keys) for non-admin accounts in NC/TX; undefined = show every county of the state. */
+  pilotCounties?: string[];
   onUpsell?: () => void;
   /** Called by Clear All / Reset so the page also drops the drawn area and the map clears its outline. */
   onClearArea?: () => void;
@@ -168,6 +171,7 @@ export default function FilterSidebar({
   initialFilters, 
   userTier = 'demo', 
   unlockedCounties = ['Baker'],
+  pilotCounties,
   onUpsell,
   onClearArea,
   searchState = 'FL',
@@ -595,8 +599,15 @@ export default function FilterSidebar({
              />
           </div>
 
+          {pilotCounties && isPilotState(searchState) && (
+            <div className="mb-2 text-xs text-slate-600 dark:text-slate-300">
+              {selectedNamesFor(pilotCounties, searchState as 'NC' | 'TX').length === 0 ? 'You have not picked any counties here yet. ' : 'Showing the counties you picked. '}
+              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('landoracle:open-county-picker', { detail: { state: searchState } }))} className="font-bold text-blue-600 underline">Change counties</button>
+            </div>
+          )}
           <div className="max-h-40 overflow-y-auto border border-theme rounded p-2 bg-theme-input shadow-sm">
             {(searchState === 'NC' ? NC_COUNTY_NAMES : searchState === 'TX' ? TX_COUNTY_NAMES : FLORIDA_COUNTIES)
+              .filter(c => !(pilotCounties && isPilotState(searchState)) || selectedNamesFor(pilotCounties, searchState as 'NC' | 'TX').includes(c))
               .filter(c => isPilotState(searchState) || showAllCounties || c === 'Baker' || unlockedCounties.includes(c))
               .filter(c => c.toLowerCase().includes(countySearch.toLowerCase()))
               .map(county => {

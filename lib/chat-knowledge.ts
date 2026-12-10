@@ -1,4 +1,5 @@
 // Facts for the public Land Oracle site chatbot. Plan numbers come from lib/plans.ts so they cannot drift.
+import { pilotOpenToSubscribers } from '@/lib/pilotAccess';
 import { ADDON, FLORIDA_COUNTY_COUNT, FOUNDING, PLANS, foundingTerms } from '@/lib/plans';
 
 export const SUPPORT_EMAIL = 'support@landoracle.ai';
@@ -6,7 +7,7 @@ export const SUPPORT_PHONE = '(904) 413-8556'; // same number as the Footer, Con
 
 const planLine = (id: keyof typeof PLANS) => {
   const p = PLANS[id];
-  const counties = p.counties === 'all' ? `all ${FLORIDA_COUNTY_COUNT} Florida counties` : `${p.counties} Florida ${p.counties === 1 ? 'county' : 'counties'} of your choice`;
+  const counties = p.counties === 'all' ? `all ${FLORIDA_COUNTY_COUNT} Florida counties` : `${p.counties} ${pilotOpenToSubscribers() ? '' : 'Florida '}${p.counties === 1 ? 'county' : 'counties'} of your choice${pilotOpenToSubscribers() ? ' in Florida, Texas or North Carolina' : ''}`;
   const exp = p.exportsPerMonth === 'unlimited' ? 'unlimited CSV exports' : `${p.exportsPerMonth.toLocaleString()} exported rows per month`;
   const addon = p.addonAllowed ? `, extra counties $${ADDON.monthly}/mo each ($${ADDON.annual}/yr)` : '';
   return `- ${p.name}: $${p.monthly}/mo or $${p.annual}/yr (2 months free). ${counties}; ${exp}${addon}.`;
@@ -50,7 +51,7 @@ export function fallbackAnswer(message: string): string {
     return `You can reach us by email at ${SUPPORT_EMAIL} or by phone at ${SUPPORT_PHONE}. A call may go to voicemail, and email is best for billing or account questions.`;
   }
   if (has('county', 'counties')) {
-    return `Scout includes ${PLANS.scout.counties} counties and Pro includes ${PLANS.pro.counties} (extra counties are $${ADDON.monthly}/mo each). Statewide covers all ${FLORIDA_COUNTY_COUNT} Florida counties.`;
+    return `Scout includes ${PLANS.scout.counties} counties and Pro includes ${PLANS.pro.counties} (extra counties are $${ADDON.monthly}/mo each). Statewide covers all ${FLORIDA_COUNTY_COUNT} Florida counties${pilotOpenToSubscribers() ? ' (Florida only)' : ''}.`;
   }
   if (has('skip trac', 'skiptrac', 'postcard', 'direct mail', 'mailer', 'phone number', 'owner phone', 'owner email', 'contact info')) {
     return 'Skip tracing (owner phone numbers and emails) and postcards are planned for a future release and are not available yet, so I do not have a date or price. Today you can export your list to CSV and use your own mail or texting tools. Email ' + SUPPORT_EMAIL + ' to be told when they launch.';
