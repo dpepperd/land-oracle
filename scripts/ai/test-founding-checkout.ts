@@ -1,6 +1,6 @@
 // Founding offer through the REAL checkout and change-plan handlers against Stripe TEST mode and the dev DB (throwaway account).
 //   npx tsx --require ./scripts/ai/clerk-stub-user.cjs scripts/ai/test-founding-checkout.ts
-// Needs the test coupon FOUNDING40-6MO (node scripts/stripe/setup-products.js, test mode).
+// Needs the test coupon FOUNDING40 with the founding terms (node scripts/stripe/setup-products.js, test mode).
 import path from 'path';
 import dotenv from 'dotenv';
 dotenv.config({ path: path.join(__dirname, '..', '..', '.env.local'), quiet: true } as any);

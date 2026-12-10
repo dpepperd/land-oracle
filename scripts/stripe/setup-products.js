@@ -22,8 +22,9 @@ const PRODUCTS = [
   { plan: 'addon_county', name: 'Additional County',     desc: 'Extra county for Scout or Pro (quantity-based add-on)', monthly: 3900,  annual: 39000 },
 ];
 // Founding offer: 40% off the first 6 paid months, first 40 subscribers (keep in sync with FOUNDING in lib/plans.ts).
-// The earlier "forever, 20 spots" coupon was also called FOUNDING40; a coupon's terms cannot be edited, so this one has its own id.
-const COUPON = { id: 'FOUNDING40-6MO', percent_off: 40, duration: 'repeating', duration_in_months: 6, max_redemptions: 40, name: 'Founding Member 40% off first 6 months' };
+// The earlier "forever, 20 spots" coupon also had the id FOUNDING40. A coupon's terms cannot be edited, so that one must be deleted
+// in the Dashboard first; this script then refuses to carry on if the coupon it finds has the wrong terms.
+const COUPON = { id: 'FOUNDING40', percent_off: 40, duration: 'repeating', duration_in_months: 6, max_redemptions: 40, name: 'Founding Member 40% off first 6 months' };
 
 async function ensureProduct(p) {
   for await (const prod of stripe.products.list({ active: true, limit: 100 })) if (prod.metadata && prod.metadata.lo_plan === p.plan) return prod;
@@ -52,13 +53,19 @@ async function ensurePrice(product, key, interval, amount) {
   let coupon;
   try { coupon = await stripe.coupons.retrieve(COUPON.id); console.log('= coupon', coupon.id, `${coupon.percent_off}% ${coupon.duration} max ${coupon.max_redemptions} used ${coupon.times_redeemed}`); }
   catch (e) { if (e.code !== 'resource_missing') throw e; coupon = await stripe.coupons.create(COUPON); console.log('+ coupon', coupon.id); }
+  const termsOk = coupon.percent_off === COUPON.percent_off && !coupon.amount_off && coupon.duration === COUPON.duration && coupon.duration_in_months === COUPON.duration_in_months && coupon.max_redemptions === COUPON.max_redemptions;
+  if (!termsOk) {
+    console.log('!! Coupon', coupon.id, 'does NOT have the founding terms (needs 40% off, repeating 6 months, max 40 redemptions); it has', `${coupon.percent_off}% ${coupon.duration} ${coupon.duration_in_months || ''} max ${coupon.max_redemptions}.`);
+    console.log('!! A coupon\'s terms cannot be edited. Delete it in the Dashboard (only if nobody has used it), then run this script again.');
+    process.exit(2);
+  }
   const codes = await stripe.promotionCodes.list({ code: 'FOUNDING40', active: true, limit: 1 });
   const active = codes.data[0];
   const activeCouponId = active && (typeof active.promotion?.coupon === 'string' ? active.promotion.coupon : (active.promotion?.coupon?.id || active.coupon?.id));
   if (active && activeCouponId === COUPON.id) console.log('= promotion code FOUNDING40', active.id, 'active, on', COUPON.id);
   else if (active) {
-    console.log('!! The active promotion code FOUNDING40 still points to the OLD coupon', activeCouponId, '(old terms: forever, 20 spots).');
-    console.log('!! Deactivate that promotion code in the Stripe Dashboard (Product catalog > Coupons > FOUNDING40), then run this script again.');
+    console.log('!! The active promotion code FOUNDING40 points to a different coupon:', activeCouponId, '(expected', COUPON.id + ').');
+    console.log('!! Deactivate that promotion code in the Stripe Dashboard, then run this script again.');
     process.exitCode = 2;
   } else { const pc = await stripe.promotionCodes.create({ promotion: { type: 'coupon', coupon: COUPON.id }, code: 'FOUNDING40' }); console.log('+ promotion code', pc.code, pc.id, 'on', COUPON.id); }
   console.log('done');

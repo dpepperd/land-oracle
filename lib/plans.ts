@@ -22,9 +22,13 @@ export const PLANS: Record<PlanId, Plan> = {
 export const ADDON = { monthly: 39, annual: 390 };
 export const FLORIDA_COUNTY_COUNT = 67;
 // Founding offer: 40% off the first 6 paid months, first 40 subscribers. The Stripe coupon is `couponId` (repeating, 6 months,
-// max 40 uses); customers type `code`. The old "40% off for life, 20 spots" coupon was also called FOUNDING40 in Stripe, so the new
-// coupon has its own id and the old customer-facing code must be deactivated before the new one is created (docs/founding-offer.md).
-export const FOUNDING = { code: 'FOUNDING40', couponId: 'FOUNDING40-6MO', percentOff: 40, maxRedemptions: 40, months: 6 };
+// max 40 uses); customers type `code`. An earlier "40% off for life, 20 spots" coupon also had the id FOUNDING40 and was deleted in
+// Stripe; because a coupon's terms cannot be edited, the site checks the coupon's terms (couponMatchesOffer) before showing the offer.
+export const FOUNDING = { code: 'FOUNDING40', couponId: 'FOUNDING40', percentOff: 40, maxRedemptions: 40, months: 6 };
+
+/** True only if a Stripe coupon has exactly the founding terms: 40% off, repeating for 6 months, at most 40 uses. */
+export const couponMatchesOffer = (c: { percent_off?: number | null; duration?: string | null; duration_in_months?: number | null; max_redemptions?: number | null; amount_off?: number | null }) =>
+  c.percent_off === FOUNDING.percentOff && !c.amount_off && c.duration === 'repeating' && c.duration_in_months === FOUNDING.months && c.max_redemptions === FOUNDING.maxRedemptions;
 
 /** Monthly price during the founding months, e.g. Scout $79 -> 47.40. */
 export const foundingMonthly = (plan: PlanId) => Math.round(PLANS[plan].monthly * (100 - FOUNDING.percentOff)) / 100;

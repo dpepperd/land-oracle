@@ -1,6 +1,6 @@
 // Pure tests for the founding offer (40% off the first 6 paid months, first 40 subscribers): prices, wording, limits. Usage:
 //   npx tsx scripts/ai/test-founding.ts
-import { FOUNDING, FOUNDING_PLAN_LOCK_MESSAGE, PLANS, foundingEligible, foundingMonthly, foundingTerms } from '../../lib/plans';
+import { FOUNDING, FOUNDING_PLAN_LOCK_MESSAGE, PLANS, couponMatchesOffer, foundingEligible, foundingMonthly, foundingTerms } from '../../lib/plans';
 import { hasFoundingDiscount } from '../../lib/founding';
 import { consentText, addDays } from '../../lib/trial';
 import { FACTS, SYSTEM_PROMPT, fallbackAnswer } from '../../lib/chat-knowledge';
@@ -10,7 +10,19 @@ const out: string[] = [];
 const t = (name: string, fn: () => void) => { try { fn(); out.push(`PASS  ${name}`); } catch (e: any) { out.push(`FAIL  ${name}  ${e.message}`); } };
 
 t('offer is 40% for 6 months, 40 spots, code FOUNDING40', () => assert.deepStrictEqual([FOUNDING.percentOff, FOUNDING.months, FOUNDING.maxRedemptions, FOUNDING.code], [40, 6, 40, 'FOUNDING40']));
-t('new coupon id differs from the old forever coupon', () => assert.notStrictEqual(FOUNDING.couponId, 'FOUNDING40'));
+t('coupon id is FOUNDING40 (same as the customer code)', () => assert.strictEqual(FOUNDING.couponId, 'FOUNDING40'));
+const good = { percent_off: 40, duration: 'repeating', duration_in_months: 6, max_redemptions: 40, amount_off: null };
+t('coupon with the exact founding terms is accepted', () => assert.ok(couponMatchesOffer(good)));
+t('the OLD coupon (40% forever, 20 spots) is rejected', () => assert.ok(!couponMatchesOffer({ percent_off: 40, duration: 'forever', duration_in_months: null, max_redemptions: 20, amount_off: null })));
+t('wrong months, percent, cap, or a fixed-amount coupon are rejected', () => {
+  assert.ok(!couponMatchesOffer({ ...good, duration_in_months: 12 }));
+  assert.ok(!couponMatchesOffer({ ...good, duration_in_months: 3 }));
+  assert.ok(!couponMatchesOffer({ ...good, percent_off: 50 }));
+  assert.ok(!couponMatchesOffer({ ...good, max_redemptions: 20 }));
+  assert.ok(!couponMatchesOffer({ ...good, max_redemptions: null }));
+  assert.ok(!couponMatchesOffer({ ...good, duration: 'once' }));
+  assert.ok(!couponMatchesOffer({ ...good, percent_off: null, amount_off: 4000 }));
+});
 t('Scout founding price is $47.40', () => assert.strictEqual(foundingMonthly('scout'), 47.4));
 t('Pro founding price is $119.40', () => assert.strictEqual(foundingMonthly('pro'), 119.4));
 t('Statewide founding price is $269.40', () => assert.strictEqual(foundingMonthly('statewide'), 269.4));
@@ -34,7 +46,7 @@ t('hasFoundingDiscount: older Stripe shape (discount.coupon object)', () => asse
 t('hasFoundingDiscount: newer shape (discount.source.coupon)', () => assert.ok(hasFoundingDiscount({ discounts: [{ source: { type: 'coupon', coupon: FOUNDING.couponId } }] })));
 t('hasFoundingDiscount: legacy single "discount" field', () => assert.ok(hasFoundingDiscount({ discount: { coupon: { id: FOUNDING.couponId } } })));
 t('hasFoundingDiscount: other coupons, bare ids, empty and null are not founding', () => { assert.ok(!hasFoundingDiscount({ discounts: [{ coupon: { id: 'SOMETHING-ELSE' } }] })); assert.ok(!hasFoundingDiscount({ discounts: ['di_123'] })); assert.ok(!hasFoundingDiscount({ discounts: [] })); assert.ok(!hasFoundingDiscount(null)); assert.ok(!hasFoundingDiscount({})); });
-t('hasFoundingDiscount: the OLD forever coupon id is not the new offer', () => assert.ok(!hasFoundingDiscount({ discounts: [{ coupon: { id: 'FOUNDING40' } }] })));
+t('hasFoundingDiscount: a similarly named coupon is not founding', () => assert.ok(!hasFoundingDiscount({ discounts: [{ coupon: { id: 'FOUNDING40-6MO' } }] }) && !hasFoundingDiscount({ discounts: [{ coupon: { id: 'founding' } }] })));
 t('plan-lock message explains the rule and how to get help', () => assert.ok(/monthly Scout and Pro/.test(FOUNDING_PLAN_LOCK_MESSAGE) && /support@landoracle.ai/.test(FOUNDING_PLAN_LOCK_MESSAGE)));
 t('regular prices are unchanged', () => assert.deepStrictEqual([PLANS.scout.monthly, PLANS.pro.monthly, PLANS.statewide.monthly], [79, 199, 449]));
 
