@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { auth, currentUser } from '@clerk/nextjs/server';
 import { stripe } from '@/lib/stripe';
 import pool from '@/lib/db';
-import { ADDON, FOUNDING, PLANS, foundingEligible, foundingTerms, lookupKey, maxAddonCounties } from '@/lib/plans';
+import { ADDON, FOUNDING, PLANS, foundingTerms, lookupKey, maxAddonCounties } from '@/lib/plans';
 import { getFoundingStatus } from '@/lib/founding';
 import { CONSENT_VERSION, TRIAL_DAYS, addDays, consentText, isTrialEligible, trialAllowedFor, trialEnabled } from '@/lib/trial';
 
@@ -60,8 +60,7 @@ export async function POST(req: Request) {
     }
     // Text next to the pay button: the trial agreement (if any), then the founding-offer terms while spots remain.
     const founding = await getFoundingStatus();
-    const codeAllowed = foundingEligible(plan, interval);   // the promotion-code box is shown only for monthly Scout and Pro
-    const foundingNote = codeAllowed && founding.available ? `If you use code ${FOUNDING.code}: ${foundingTerms()}` : '';
+    const foundingNote = founding.available ? `If you use code ${FOUNDING.code}: ${foundingTerms()}` : '';
     const submitMessage = [trial ? consent : '', foundingNote].filter(Boolean).join('\n\n');
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
@@ -69,7 +68,7 @@ export async function POST(req: Request) {
         { price: byKey.get(keys[0])!.id, quantity: 1 },
         ...(addon > 0 ? [{ price: byKey.get(keys[1])!.id, quantity: addon }] : []),
       ],
-      allow_promotion_codes: codeAllowed,
+      allow_promotion_codes: true,
       ...(row.stripe_customer_id ? { customer: row.stripe_customer_id } : { customer_email: email }),
       client_reference_id: userId,
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,

@@ -29,16 +29,16 @@ const check = (name: string, ok: boolean, detail = '') => results.push(`${ok ? '
 
     let x = await session({ plan: 'scout', interval: 'month' });
     check('monthly Scout: promotion-code box shown', x.s?.allow_promotion_codes === true, String(x.s?.allow_promotion_codes));
-    check('monthly Scout: founding terms shown next to the button', /FOUNDING40/.test(note(x.s)) && /\$47\.40\/month for 6 months, then goes to the regular \$79\/month/.test(note(x.s)), note(x.s).slice(0, 80));
+    check('monthly Scout: founding terms shown next to the button (monthly and annual wording)', /FOUNDING40/.test(note(x.s)) && /Monthly plans: 40% off your first 6 months/.test(note(x.s)) && /Annual plans: 40% off your first year/.test(note(x.s)), note(x.s).slice(0, 80));
     x = await session({ plan: 'pro', interval: 'month' });
-    check('monthly Pro: code box shown, Pro prices in the terms', x.s?.allow_promotion_codes === true && /\$119\.40\/month for 6 months, then goes to the regular \$199\/month/.test(note(x.s)));
+    check('monthly Pro: code box shown', x.s?.allow_promotion_codes === true && note(x.s).includes('Pro $119.40/month'));
     x = await session({ plan: 'scout', interval: 'year' });
-    check('annual Scout: NO promotion-code box', x.s?.allow_promotion_codes === false, String(x.s?.allow_promotion_codes));
-    check('annual Scout: no founding terms', !/FOUNDING40/.test(note(x.s)), note(x.s).slice(0, 80));
+    check('annual Scout: promotion-code box shown', x.s?.allow_promotion_codes === true, String(x.s?.allow_promotion_codes));
+    check('annual Scout: founding terms shown', /FOUNDING40/.test(note(x.s)) && /first year/.test(note(x.s)), note(x.s).slice(0, 80));
     x = await session({ plan: 'statewide', interval: 'month' });
-    check('monthly Statewide: NO promotion-code box and no founding terms', x.s?.allow_promotion_codes === false && !/FOUNDING40/.test(note(x.s)));
+    check('monthly Statewide: code box and founding terms shown', x.s?.allow_promotion_codes === true && /FOUNDING40/.test(note(x.s)));
     x = await session({ plan: 'pro', interval: 'year' });
-    check('annual Pro: NO promotion-code box', x.s?.allow_promotion_codes === false);
+    check('annual Pro: promotion-code box shown', x.s?.allow_promotion_codes === true);
     x = await session({ plan: 'scout', interval: 'month', trial: true, trialConsent: true });
     check('trial checkout: code box, trial agreement AND founding terms together', x.s?.allow_promotion_codes === true && /first 7 days are free/.test(note(x.s)) && /FOUNDING40/.test(note(x.s)) && note(x.s).length <= 1200, `len ${note(x.s).length}`);
 
@@ -58,10 +58,9 @@ const check = (name: string, ok: boolean, detail = '') => results.push(`${ok ? '
 
     process.env.TEST_CLERK_ID = await makeSub('f1', true);
     let c = await post(change, url, { plan: 'scout', interval: 'year' });
-    check('founding member -> annual Scout: refused (409 founding_plan_locked)', c.status === 409 && c.json.code === 'founding_plan_locked', JSON.stringify(c.json).slice(0, 120));
+    check('founding member -> annual Scout: allowed', c.status === 200 && c.json.success === true, JSON.stringify(c.json).slice(0, 120));
     c = await post(change, url, { plan: 'statewide', interval: 'month' });
-    check('founding member -> Statewide: refused', c.status === 409 && c.json.code === 'founding_plan_locked', JSON.stringify(c.json).slice(0, 120));
-    check('the refusal explains why and how to get help', /monthly Scout and Pro/.test(c.json.error || '') && /support@landoracle\.ai/.test(c.json.error || ''));
+    check('founding member -> Statewide: allowed', c.status === 200 && c.json.success === true, JSON.stringify(c.json).slice(0, 120));
     c = await post(change, url, { plan: 'pro', interval: 'month' });
     check('founding member -> monthly Pro: allowed', c.status === 200 && c.json.success === true, JSON.stringify(c.json).slice(0, 120));
     const kept = await stripe.subscriptions.retrieve(made.subs[0], { expand: ['discounts'] });

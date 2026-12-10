@@ -24,7 +24,7 @@ const PRODUCTS = [
 // Founding offer: 40% off the first 6 paid months, first 40 subscribers (keep in sync with FOUNDING in lib/plans.ts).
 // The earlier "forever, 20 spots" coupon also had the id FOUNDING40. A coupon's terms cannot be edited, so that one must be deleted
 // in the Dashboard first; this script then refuses to carry on if the coupon it finds has the wrong terms.
-const COUPON = { id: 'FOUNDING40', percent_off: 40, duration: 'repeating', duration_in_months: 6, max_redemptions: 40, name: 'Founding Member 40% off first 6 months' };
+const COUPON = { id: 'FOUNDING40', percent_off: 40, duration: 'repeating', duration_in_months: 6, max_redemptions: 40, name: 'Founding Member 40% off' };
 
 async function ensureProduct(p) {
   for await (const prod of stripe.products.list({ active: true, limit: 100 })) if (prod.metadata && prod.metadata.lo_plan === p.plan) return prod;

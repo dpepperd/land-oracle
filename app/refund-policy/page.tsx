@@ -52,11 +52,12 @@ export default function RefundPolicyPage() {
           <section>
             <h2 className={H2}>4. Founding Member pricing</h2>
             <p className={P}>
-              The Founding Member discount (code FOUNDING40, limited to the first 40 subscribers) is for monthly Scout and Pro plans only.
-              It takes 40% off your first 6 monthly payments: Scout is $47.40 a month and Pro is $119.40 a month for those 6 months. After
-              the sixth payment your plan automatically goes to the regular price ($79 a month for Scout, $199 a month for Pro). The 6
-              months start with your first payment, so if you take the 7-day free trial they start after it. The discount does not apply
-              to annual plans or to Statewide. If you cancel, the discount ends, and resubscribing is at the regular price.
+              The Founding Member discount (code FOUNDING40, limited to the first 40 subscribers) takes 40% off, then the regular price
+              applies. On monthly plans it is 40% off your first 6 monthly payments (Scout $47.40, Pro $119.40, Statewide $269.40 a month);
+              after the sixth payment your plan automatically goes to the regular price ($79, $199 or $449 a month). On annual plans it is
+              40% off your first year (Scout $474, Pro $1,194, Statewide $2,694); at renewal your plan goes to the regular yearly price.
+              The discount starts with your first payment, so if you take the 7-day free trial it starts after it. If you cancel, the
+              discount ends, and resubscribing is at the regular price.
             </p>
           </section>
 

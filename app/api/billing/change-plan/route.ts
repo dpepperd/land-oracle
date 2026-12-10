@@ -3,8 +3,7 @@ import { z } from 'zod';
 import { auth } from '@clerk/nextjs/server';
 import { stripe } from '@/lib/stripe';
 import pool from '@/lib/db';
-import { FOUNDING, FOUNDING_PLAN_LOCK_MESSAGE, PLANS, foundingEligible, lookupKey } from '@/lib/plans';
-import { hasFoundingDiscount } from '@/lib/founding';
+import { PLANS, lookupKey } from '@/lib/plans';
 
 export const runtime = 'nodejs';
 
@@ -32,11 +31,7 @@ export async function POST(req: Request) {
   const byKey = new Map(prices.data.map((p) => [p.lookup_key, p]));
   if (keys.some((k) => !byKey.has(k))) return NextResponse.json({ error: 'Billing is not configured yet.' }, { status: 503 });
 
-  const sub = await stripe.subscriptions.retrieve(subId, { expand: ['items.data.price', 'discounts'] });
-  // A founding member keeps the discount only on monthly Scout / Pro: block a move that would carry it to annual or Statewide.
-  if (!foundingEligible(body.plan, body.interval) && hasFoundingDiscount(sub, FOUNDING.couponId)) {
-    return NextResponse.json({ error: FOUNDING_PLAN_LOCK_MESSAGE, code: 'founding_plan_locked' }, { status: 409 });
-  }
+  const sub = await stripe.subscriptions.retrieve(subId, { expand: ['items.data.price'] });
   const isAddon = (i: any) => String(i.price?.lookup_key ?? '').startsWith('addon_county_');
   const baseItem = sub.items.data.find((i) => !isAddon(i));
   const addonItem = sub.items.data.find(isAddon);

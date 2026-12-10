@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { Check, Loader2, Minus, Plus } from "lucide-react";
 import Header from "@/components/dashboard/Header";
-import { ADDON, FOUNDING, PLANS, annualPerMonth, foundingMonthly, maxAddonCounties, type Interval, type PlanId } from "@/lib/plans";
+import { ADDON, FOUNDING, PLANS, annualPerMonth, foundingAnnual, foundingMonthly, maxAddonCounties, type Interval, type PlanId } from "@/lib/plans";
 
 const foundingPrice = (plan: PlanId) => `$${foundingMonthly(plan).toFixed(2)}`;
 import { TRIAL_DAYS, addDays, consentText, trialAllowedFor } from "@/lib/trial";
@@ -64,11 +64,16 @@ export default function PricingClient({ aiEnabled, founding, foundingRemaining =
           {founding && (
             <div className="mb-8 mx-auto max-w-2xl rounded-2xl border border-amber-400/60 bg-amber-500/10 px-5 py-3 text-sm md:text-base font-medium text-amber-700 dark:text-amber-300">
               <div>
-                Founding Member: {FOUNDING.percentOff}% off your first {FOUNDING.months} months, then the regular price. Only {FOUNDING.maxRedemptions} founding spots{foundingRemaining !== null ? ` (${foundingRemaining} left)` : ''}. Code <span className="font-mono font-bold">{FOUNDING.code}</span>.
+                Founding Member: {FOUNDING.percentOff}% off, then the regular price. Only {FOUNDING.maxRedemptions} founding spots{foundingRemaining !== null ? ` (${foundingRemaining} left)` : ''}. Code <span className="font-mono font-bold">{FOUNDING.code}</span>.
               </div>
               <div className="mt-1 text-sm font-normal">
-                Scout is {foundingPrice('scout')}/month for {FOUNDING.months} months, then goes to the regular {'$'}{PLANS.scout.monthly}/month. Pro is {foundingPrice('pro')}/month for {FOUNDING.months} months, then goes to the regular {'$'}{PLANS.pro.monthly}/month.
-                The {FOUNDING.months} months start with your first payment{trialEnabled ? ', after your free week' : ''}. For monthly Scout and Pro plans only.
+                <strong>Monthly plans:</strong> {FOUNDING.percentOff}% off your first {FOUNDING.months} months. Scout {foundingPrice('scout')}/mo, Pro {foundingPrice('pro')}/mo, Statewide {foundingPrice('statewide')}/mo. After {FOUNDING.months} months it goes to the regular price.
+              </div>
+              <div className="mt-1 text-sm font-normal">
+                <strong>Annual plans:</strong> {FOUNDING.percentOff}% off your first year. Scout {'$'}{foundingAnnual('scout')}, Pro {'$'}{foundingAnnual('pro').toLocaleString()}, Statewide {'$'}{foundingAnnual('statewide').toLocaleString()}. At renewal it goes to the regular yearly price.
+              </div>
+              <div className="mt-1 text-xs font-normal">
+                The discount starts with your first payment{trialEnabled ? ', after your free week' : ''}.
               </div>
             </div>
           )}
