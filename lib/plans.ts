@@ -34,21 +34,16 @@ export const couponMatchesOffer = (c: { percent_off?: number | null; duration?: 
 export const foundingMonthly = (plan: PlanId) => Math.round(PLANS[plan].monthly * (100 - FOUNDING.percentOff)) / 100;
 const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
 
-/** The founding code is for MONTHLY Scout and Pro only (not annual, not Statewide). */
-export const foundingEligible = (plan: PlanId, interval: Interval) => (plan === 'scout' || plan === 'pro') && interval === 'month';
+/** First-year price of an annual plan with the founding discount, e.g. Scout $790 -> 474. */
+export const foundingAnnual = (plan: PlanId) => Math.round(PLANS[plan].annual * (100 - FOUNDING.percentOff)) / 100;
 
-/** The terms in plain words, used on the pricing page, at checkout, in the refund policy and by the chatbot. */
+/** The terms in plain words, used on the pricing page, at checkout, in the refund policy and by the chatbot. Works for every plan. */
 export const foundingTerms = () =>
-  `${FOUNDING.percentOff}% off your first ${FOUNDING.months} paid months on a monthly Scout or Pro plan. ` +
-  `Scout is ${money(foundingMonthly('scout'))}/month for ${FOUNDING.months} months, then goes to the regular ${money(PLANS.scout.monthly)}/month. ` +
-  `Pro is ${money(foundingMonthly('pro'))}/month for ${FOUNDING.months} months, then goes to the regular ${money(PLANS.pro.monthly)}/month. ` +
-  `The ${FOUNDING.months} months start with your first payment (after the 7-day free trial, if you take it). ` +
+  `${FOUNDING.percentOff}% off, then the regular price. ` +
+  `Monthly plans: ${FOUNDING.percentOff}% off your first ${FOUNDING.months} months (Scout ${money(foundingMonthly('scout'))}/month, Pro ${money(foundingMonthly('pro'))}/month, Statewide ${money(foundingMonthly('statewide'))}/month), then the regular ${money(PLANS.scout.monthly)}, ${money(PLANS.pro.monthly)} or ${money(PLANS.statewide.monthly)}/month. ` +
+  `Annual plans: ${FOUNDING.percentOff}% off your first year (Scout ${money(foundingAnnual('scout'))}, Pro ${money(foundingAnnual('pro'))}, Statewide ${money(foundingAnnual('statewide'))}), then the regular yearly price at renewal. ` +
+  `The discount starts with your first payment (after the 7-day free trial, if you take it). ` +
   `Only ${FOUNDING.maxRedemptions} founding spots.`;
-
-/** Why a founding member cannot move to annual or Statewide while keeping the discount (shown by the change-plan route). */
-export const FOUNDING_PLAN_LOCK_MESSAGE =
-  `Your Founding Member price (${FOUNDING.percentOff}% off for ${FOUNDING.months} months) is for monthly Scout and Pro plans, so it cannot move to an annual or Statewide plan. ` +
-  `Email support@landoracle.ai and we will switch you and explain what changes.`;
 
 /** Stripe price lookup keys, e.g. scout_monthly, addon_county_annual. */
 export const lookupKey = (plan: PlanId | 'addon_county', interval: Interval) => `${plan}_${interval === 'month' ? 'monthly' : 'annual'}`;
