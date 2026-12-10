@@ -123,3 +123,8 @@ About 352,000 more parcels now link (Lubbock 135,112, Hays 117,005, Johnson 100,
 **Not linked, and why**
 - **Bell and Smith:** both run their public search on `*.gsacorp.io`, whose robots.txt says `Disallow: /` for everything. We do not run scripts against it. (One request to Smith's search followed a redirect there and returned an error with no data; nothing further was sent.) To link them, someone needs to open one property by hand on the county's site and paste the address-bar URL, then we build the link from that without testing it.
 - **Parker:** `esearch.parkercad.org` accepts the connection and closes it for scripts and for the browser, and `www.parkercad.org` answers 403. The map the owner sent (`gis.bisclient.com/parkercad`) is only a map. Needs a hand-copied property URL.
+
+### Travis land use (2026-12-10)
+
+Travis's StratMap file has no land use, so Travis CAD's own free certified export (traviscad.org/publicinformation, `PROP.TXT`, fixed width; layout in the Export Layout zip) was used: `land_state_cd` (bytes 2742-2751) and `imprv_state_cd` (2732-2741) per `prop_id`. `scripts/data-layers/tx-travis-use.cjs <codes.tsv> [--apply]` matches by property ID (the `-D2` suffix is ignored) and sets `use_code`, `use_desc`, `likely_vacant` with the same rules as the other counties; it only fills rows with no code yet. Applied: 387,545 of 405,235 Travis rows (95.6%) now have a class; 30,509 are likely vacant. Unmatched rows (4.4%) stay empty. A backup CSV of the old values is kept next to the script (not committed).
+Still empty (0% land use): Dallas, El Paso, Fort Bend, Montgomery, Williamson, Galveston, Smith, Lubbock, Hays, Comal, Johnson, Henderson. Dallas CAD's free files (DCAD2026_CURRENT.ZIP) need a manual browser download.
