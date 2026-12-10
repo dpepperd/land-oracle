@@ -3,6 +3,7 @@
 import { requireAdmin } from '@/lib/auth-guard';
 import pool from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import { getFoundingStatus } from '@/lib/founding';
 import { parseEmails, parseEndDate, applyGrants, expireAllDueGrants, GRANT_PLANS, type GrantPlan, type GrantResult } from '@/lib/grants';
 
 export async function getAdminUsers() {
@@ -99,6 +100,14 @@ export async function grantBrokerageAccess(input: { emails: string; plan: string
         console.error('Error granting access', e);
         return { ok: false, error: 'Database error' };
     }
+}
+
+/** Founding spots used / left, read live from the Stripe coupon (admin panel). */
+export async function getFoundingSpots(): Promise<{ ok: boolean; used?: number; max?: number; remaining?: number; missing?: boolean }> {
+    await requireAdmin();
+    const s = await getFoundingStatus({ fresh: true });
+    if (s.used === null || s.max === null) return { ok: true, missing: true };
+    return { ok: true, used: s.used, max: s.max, remaining: s.remaining ?? 0 };
 }
 
 export async function expireGrantsNow(): Promise<{ ok: boolean; expired?: number }> {

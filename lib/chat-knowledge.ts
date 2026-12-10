@@ -1,5 +1,5 @@
 // Facts for the public Land Oracle site chatbot. Plan numbers come from lib/plans.ts so they cannot drift.
-import { ADDON, FLORIDA_COUNTY_COUNT, FOUNDING, PLANS } from '@/lib/plans';
+import { ADDON, FLORIDA_COUNTY_COUNT, FOUNDING, PLANS, foundingTerms } from '@/lib/plans';
 
 export const SUPPORT_EMAIL = 'support@landoracle.ai';
 export const SUPPORT_PHONE = '(904) 413-8556'; // same number as the Footer, Contact and Brokerages pages
@@ -18,7 +18,7 @@ Plans (billed through Stripe, cancel anytime from the billing portal):
 ${planLine('scout')}
 ${planLine('pro')}
 ${planLine('statewide')}
-Founding Member offer: ${FOUNDING.percentOff}% off for life with code ${FOUNDING.code} for the first ${FOUNDING.maxRedemptions} subscribers (while codes remain).
+Founding Member offer (code ${FOUNDING.code}, while spots remain): ${foundingTerms()} It works together with the free trial. It is NOT "for life" and not forever: it lasts ${FOUNDING.months} months, then the plan automatically goes to the regular price. It does not apply to annual plans or Statewide. Always say that the discount is for ${FOUNDING.months} months and then the regular price applies.
 The AI research assistant inside the app is not available yet ("coming soon"); it is planned for Pro and Statewide.
 Skip tracing (finding owner phone numbers and emails) and postcard/direct mail from inside Land Oracle are planned for later. They are NOT available yet, and there is no release date or price to quote. Do not promise them, guess prices or describe how well they will work. Today you can export a list to CSV and use your own mail or texting tools. Land Oracle does not make calls or send texts.
 Free trial: new customers can subscribe to Scout or Pro (monthly plans only) and get the first 7 days free. Nothing is charged today; the first payment is on day 8 and they can cancel before then and pay nothing. During the trial exports are limited. Your bank may show a small temporary pending authorization when your card is verified. It is not a charge, and it drops off on its own.
@@ -56,7 +56,7 @@ export function fallbackAnswer(message: string): string {
     return 'Skip tracing (owner phone numbers and emails) and postcards are planned for a future release and are not available yet, so I do not have a date or price. Today you can export your list to CSV and use your own mail or texting tools. Email ' + SUPPORT_EMAIL + ' to be told when they launch.';
   }
   if (has('founding', 'discount', 'promo', 'coupon', 'code')) {
-    return `Founding Members get ${FOUNDING.percentOff}% off for life with code ${FOUNDING.code}, for the first ${FOUNDING.maxRedemptions} subscribers.`;
+    return `Use code ${FOUNDING.code} while founding spots last. ${foundingTerms()}`;
   }
   if (has('price', 'cost', 'how much', 'plan', 'subscribe', 'scout', 'pro ', 'statewide', 'pricing')) {
     return `${(['scout', 'pro', 'statewide'] as const).map((id) => planLine(id).replace(/^- /, '')).join(' ')} See the Pricing page for details.`;

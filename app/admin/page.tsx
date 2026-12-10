@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getAdminUsers, toggleBetaAccess, setUserTier, grantBrokerageAccess, expireGrantsNow, type AdminTier, type GrantReport } from './actions';
+import { getAdminUsers, toggleBetaAccess, setUserTier, grantBrokerageAccess, expireGrantsNow, getFoundingSpots, type AdminTier, type GrantReport } from './actions';
 import { Loader2, CheckCircle, XCircle, Search, Shield, User } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -20,11 +20,13 @@ export default function AdminPage() {
     const [users, setUsers] = useState<UserData[]>([]);
     const [loading, setLoading] = useState(true);
     const [toggling, setToggling] = useState<number | null>(null);
+    const [spots, setSpots] = useState<{ used?: number; max?: number; remaining?: number; missing?: boolean } | null>(null);
 
     async function load() {
         const data = await getAdminUsers();
         setUsers(data as any);
         setLoading(false);
+        getFoundingSpots().then(setSpots).catch(() => setSpots(null));
     }
 
     useEffect(() => {
@@ -48,7 +50,7 @@ export default function AdminPage() {
     const [gSweep, setGSweep] = useState<string>('');
 
     const handleGrant = async () => {
-        const n = gEmails.split(/[s,;]+/).filter(Boolean).length;
+        const n = gEmails.split(/[\s,;]+/).filter(Boolean).length;
         if (!window.confirm(`Give ${n} email(s) the ${gPlan.toUpperCase()} plan until ${gEnd}? Nothing is charged.`)) return;
         setGBusy(true);
         setGReport(await grantBrokerageAccess({ emails: gEmails, plan: gPlan, endDate: gEnd, brokerage: gBrokerage }));
@@ -75,6 +77,13 @@ export default function AdminPage() {
 
     return (
         <div className="max-w-7xl mx-auto p-6">
+            <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 mb-6 shadow-2xl flex flex-wrap items-center gap-x-6 gap-y-1">
+                <h2 className="text-white font-semibold">Founding spots</h2>
+                {spots === null ? <span className="text-slate-500 text-sm">Loading...</span>
+                    : spots.missing ? <span className="text-amber-400 text-sm">The founding coupon is not set up in Stripe yet (see docs/founding-offer.md).</span>
+                    : <span className="text-slate-200 text-sm"><b>{spots.used}</b> used of <b>{spots.max}</b> &middot; <b>{spots.remaining}</b> left</span>}
+                <span className="text-slate-500 text-xs">Counts the FOUNDING40 coupon only; brokerage grants are not counted.</span>
+            </div>
             <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 mb-6 shadow-2xl">
                 <h2 className="text-white font-semibold text-lg">Brokerage access grants</h2>
                 <p className="text-slate-400 text-sm mb-4">Paste agent emails, pick a plan and an end date. Agents who have already signed up get the plan free until that date, then drop to free automatically. Emails not found are listed so you can run it again later.</p>

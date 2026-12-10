@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { Check, Loader2, Minus, Plus } from "lucide-react";
 import Header from "@/components/dashboard/Header";
-import { ADDON, FOUNDING, PLANS, annualPerMonth, maxAddonCounties, type Interval, type PlanId } from "@/lib/plans";
+import { ADDON, FOUNDING, PLANS, annualPerMonth, foundingMonthly, maxAddonCounties, type Interval, type PlanId } from "@/lib/plans";
+
+const foundingPrice = (plan: PlanId) => `$${foundingMonthly(plan).toFixed(2)}`;
 import { TRIAL_DAYS, addDays, consentText, trialAllowedFor } from "@/lib/trial";
 
 const usd = (n: number) => `$${n.toLocaleString()}`;
@@ -23,7 +25,7 @@ function features(id: PlanId, aiEnabled: boolean, aiQuestions: { pro: number; st
   ];
 }
 
-export default function PricingClient({ aiEnabled, founding, aiQuestions, trialEnabled = false }: { aiEnabled: boolean; founding: boolean; aiQuestions: { pro: number; statewide: number }; trialEnabled?: boolean }) {
+export default function PricingClient({ aiEnabled, founding, foundingRemaining = null, aiQuestions, trialEnabled = false }: { aiEnabled: boolean; founding: boolean; foundingRemaining?: number | null; aiQuestions: { pro: number; statewide: number }; trialEnabled?: boolean }) {
   const { isSignedIn } = useAuth();
   const [billing, setBilling] = useState<Interval>('month');
   const [addons, setAddons] = useState<Record<string, number>>({ scout: 0, pro: 0 });
@@ -61,7 +63,13 @@ export default function PricingClient({ aiEnabled, founding, aiQuestions, trialE
 
           {founding && (
             <div className="mb-8 mx-auto max-w-2xl rounded-2xl border border-amber-400/60 bg-amber-500/10 px-5 py-3 text-sm md:text-base font-medium text-amber-700 dark:text-amber-300">
-              Founding Member: {FOUNDING.percentOff}% off for as long as your subscription stays active — first {FOUNDING.maxRedemptions} subscribers. Code <span className="font-mono font-bold">{FOUNDING.code}</span>.
+              <div>
+                Founding Member: {FOUNDING.percentOff}% off your first {FOUNDING.months} months, then the regular price. Only {FOUNDING.maxRedemptions} founding spots{foundingRemaining !== null ? ` (${foundingRemaining} left)` : ''}. Code <span className="font-mono font-bold">{FOUNDING.code}</span>.
+              </div>
+              <div className="mt-1 text-sm font-normal">
+                Scout is {foundingPrice('scout')}/month for {FOUNDING.months} months, then goes to the regular {'$'}{PLANS.scout.monthly}/month. Pro is {foundingPrice('pro')}/month for {FOUNDING.months} months, then goes to the regular {'$'}{PLANS.pro.monthly}/month.
+                The {FOUNDING.months} months start with your first payment{trialEnabled ? ', after your free week' : ''}. For monthly Scout and Pro plans only.
+              </div>
             </div>
           )}
 
