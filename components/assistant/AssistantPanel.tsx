@@ -22,7 +22,7 @@ interface Msg { id: string; role: 'user' | 'assistant'; text: string; tools?: To
 
 const SLOW_MESSAGE = 'That question took longer than expected, so I stopped. Try a narrower question (one county, a tighter acreage or value range) and ask again.';
 const TOOL_LABEL: Record<string, string> = {
-  search_parcels: 'Searching parcels', get_parcel: 'Reading parcel', get_comps: 'Finding comparable sales', get_parcel_context: 'Checking flood and highways',
+  find_place: 'Looking up the place', search_parcels: 'Searching parcels', get_parcel: 'Reading parcel', get_comps: 'Finding comparable sales', get_parcel_context: 'Checking flood and highways',
 };
 
 /** Hand parcels to the dashboard (list + map). If the user is elsewhere, open the dashboard and pass them via sessionStorage. */

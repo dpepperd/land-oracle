@@ -4,10 +4,12 @@ import { z } from 'zod';
 import {
   AccessError, InputError, NotFoundError, compsSchema, getComps, getParcel, parcelContext, searchFilters, searchParcels,
 } from '@/lib/parcels';
+import { findPlace } from '@/lib/geocode';
 
 const parcelKey = z.string().min(5).max(80).describe('parcel_key from a previous tool result, e.g. "FL-20-41-04-26-019193-000-00"');
 
 const SCHEMAS = {
+  find_place: z.object({ query: z.string().min(3).max(200).describe('Address, intersection with the town, or landmark, e.g. "Blanding Blvd and College Dr, Middleburg FL"'), state: z.string().length(2).default('FL') }),
   search_parcels: searchFilters,
   get_parcel: z.object({ parcel_key: parcelKey }),
   get_comps: z.object({ parcel_key: parcelKey }).extend(compsSchema.shape),
@@ -16,8 +18,9 @@ const SCHEMAS = {
 type ToolName = keyof typeof SCHEMAS;
 
 const DESCRIPTIONS: Record<ToolName, string> = {
+  find_place: 'Look up the coordinates of an address, intersection or landmark (Florida). ALWAYS use this before a "near / within X miles of a place" search; never guess coordinates. Returns up to 4 candidates with lat, lon, confidence, the county, and whether the point is exact or only a town/area center. Check the notes: if the match is weak or ambiguous, ask the user which place they mean.',
   search_parcels:
-    'Search parcels in one or more entitled counties. Filters: county, propertyTypes (neutral categories, preferred) or raw useCodes, acreage range, just-value (jv) range, absenteeOwner (mailing address differs from situs), minYearsSinceLastSale / maxYearsSinceLastSale, floodZones (FEMA zone letters such as AE, X, VE, or "SFHA" for any special flood hazard area). Returns at most 50 rows plus the total match count. A county is required.',
+    'Search parcels in one or more entitled counties. Filters: county, propertyTypes (neutral categories, preferred) or raw useCodes, acreage range, just-value (jv) range, absenteeOwner (mailing address differs from situs), minYearsSinceLastSale / maxYearsSinceLastSale, floodZones (FEMA zone letters such as AE, X, VE, or "SFHA" for any special flood hazard area). Returns at most 50 rows plus the total match count. A county is required. To find parcels near a place, pass near: {lat, lon, radiusMiles} (coordinates from find_place, radius 0.1 to 10 miles) together with the county the place is in; results then include distance_miles and are sorted nearest first unless you set sort. A radius that crosses a county line only returns parcels in the counties you list.',
   get_parcel: 'Get details for one parcel by parcel_key: use, acreage, just value, owner and mailing address, situs, last five recorded sales with qualification flags.',
   get_comps: 'Nearby qualified sales ("comps") for a subject parcel: same county and same land-use code, within radiusMiles (default 1, max 5) and the last N months (default 24). Returns up to 20 comps nearest first with price per acre / per sqft and medians.',
   get_parcel_context: 'Flood zone(s) at and intersecting the parcel, and the nearest highways with distance in miles.',
@@ -51,7 +54,8 @@ export async function executeTool(name: string, rawInput: unknown, userId: strin
   try {
     const a: any = parsed.data;
     let result: any, summary: string;
-    if (tn === 'search_parcels') { result = await searchParcels(userId, a); summary = `${result.returned} of ${result.total} parcels`; }
+    if (tn === 'find_place') { result = await findPlace(a.query, a.state); summary = result.candidates[0] ? `${result.candidates[0].name} (${result.candidates[0].confidence})` : 'no match'; }
+    else if (tn === 'search_parcels') { result = await searchParcels(userId, a); summary = `${result.returned} of ${result.total} parcels`; }
     else if (tn === 'get_parcel') { result = await getParcel(userId, a.parcel_key); summary = result.parcel_id; }
     else if (tn === 'get_comps') { const { parcel_key, ...o } = a; result = await getComps(userId, parcel_key, o); summary = `${result.count} comps, median $${result.median_price ?? 'n/a'}`; }
     else { result = await parcelContext(userId, a.parcel_key); summary = `flood ${result.flood.zone_at_point ?? 'none at point'}`; }
