@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import type { z } from 'zod';
 import pool from '@/lib/db';
 import { getEntitlements, trackExport } from '@/lib/entitlements';
+import { canUsePilotStates } from '@/lib/pilotAccess';
 import { absenteeSqlFor, addSellerSignalConditions } from '@/lib/sellerSignals';
 import type { searchSchema } from '@/lib/validation';
 import { likePattern } from '@/lib/searchText';
@@ -31,11 +32,11 @@ export interface PilotConfig {
 
 const EMPTY = { geojson: { type: 'FeatureCollection', features: [] }, list: [], count: 0 };
 
-/** Pilot gate: admins only until this state is opened to plans. Returns the refusal, or null when allowed. */
+/** Pilot gate: admins only (and, when PILOT_STATES_OPEN_TO=grants, accounts with an active admin grant). Returns the refusal, or null when allowed. */
 async function gate(cfg: PilotConfig, userId: string): Promise<NextResponse | null> {
-  let isAdmin = false;
-  try { isAdmin = (await getEntitlements(userId)).isAdmin; } catch { isAdmin = false; }
-  return isAdmin ? null : NextResponse.json({ error: 'state_not_available', message: `${cfg.label} is not available yet.` }, { status: 403 });
+  let allowed = false;
+  try { allowed = canUsePilotStates(await getEntitlements(userId)); } catch { allowed = false; }
+  return allowed ? null : NextResponse.json({ error: 'state_not_available', message: `${cfg.label} is not available yet.` }, { status: 403 });
 }
 
 type Filter = { kind: 'ok'; conditions: string[]; values: any[]; valIdx: number } | { kind: 'empty' } | { kind: 'error'; response: NextResponse };

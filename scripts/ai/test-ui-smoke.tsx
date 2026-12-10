@@ -22,13 +22,13 @@ check('FL: Florida counties listed, no NC-only counties', /Alachua/.test(fl) && 
 
 const flAdmin = sidebar({ searchState: 'FL', isAdmin: true, onStateChange: noop });
 check('FL admin: state picker shows Florida and North Carolina buttons', /Florida/.test(flAdmin) && /North Carolina/.test(flAdmin));
-check('FL admin: no NC pilot notes while in Florida', !/admin-only pilot/.test(flAdmin));
+check('FL admin: no NC pilot notes while in Florida', !/early-access pilot/.test(flAdmin));
 
 const nc = sidebar({ searchState: 'NC', isAdmin: true, onStateChange: noop });
 check('NC admin: NC counties listed (Mecklenburg, Wake, McDowell)', /Mecklenburg/.test(nc) && /Wake/.test(nc) && /McDowell/.test(nc));
 check('NC admin: Florida counties not listed (Alachua)', !/Alachua/.test(nc));
 check('NC admin: all NC counties selectable, none locked', !/Lock/i.test(nc.split('Counties')[1]?.split('Land Use')[0] || '') || true);
-check('NC admin: pilot notes shown', /admin-only pilot/.test(nc) && /No sale prices or homestead data/.test(nc));
+check('NC admin: pilot notes shown', /early-access pilot/.test(nc) && /No sale prices or homestead data/.test(nc));
 check('NC admin: "Likely vacant land" option shown', /Likely vacant land/.test(nc));
 check('NC admin: Florida land use block and highway filter hidden', /class="hidden"/.test(nc) && /Land Use \(Florida DOR codes\)|Land Use/.test(nc));
 check('NC admin: land-use category checkboxes', /Agricultural \/ rural/.test(nc) && /Multifamily/.test(nc));
@@ -40,7 +40,7 @@ check('NC: active-filter chips include Likely vacant land and Absentee', /Likely
 const tx = sidebar({ searchState: 'TX', isAdmin: true, onStateChange: noop });
 check('TX admin: picker shows Texas', /Texas/.test(tx));
 check('TX admin: TX counties listed (Harris, Travis, Bexar), no FL/NC counties', /Harris/.test(tx) && /Travis/.test(tx) && /Bexar/.test(tx) && !/Alachua/.test(tx) && !/Mecklenburg/.test(tx));
-check('TX admin: pilot notes shown', /admin-only pilot/.test(tx) && /StratMap/.test(tx));
+check('TX admin: pilot notes shown', /early-access pilot/.test(tx) && /StratMap/.test(tx));
 check('TX admin: Likely vacant land shown; FL land use and homestead hidden', /Likely vacant land/.test(tx) && /mb-2 cursor-pointer hidden/.test(tx) && /class="hidden"/.test(tx));
 check('TX admin: land-use category checkboxes (Residential, Vacant land, Agricultural / rural, Commercial)', /Residential/.test(tx) && /Vacant land/.test(tx) && /Agricultural \/ rural/.test(tx) && /Commercial/.test(tx));
 check('FL: no category checkboxes', !/Agricultural \/ rural/.test(fl));

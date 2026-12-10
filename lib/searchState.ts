@@ -39,12 +39,12 @@ export function freshFilters(limit = 1000) {
 export const STATE_NOTES: Record<SearchState, string[]> = {
   FL: [],
   NC: [
-    'North Carolina is an admin-only pilot. Data: NC OneMap, as supplied by the counties.',
+    'North Carolina is an early-access pilot. Data: NC OneMap, as supplied by the counties.',
     'No sale prices or homestead data. Land use is missing for about half of parcels, so "likely vacant" is an estimate.',
     'Owner location is missing for about 5% of parcels (all of Onslow and Duplin), so out-of-state search cannot see those owners.',
   ],
   TX: [
-    'Texas is an admin-only pilot. Data: Texas Geographic Information Office (StratMap 2025), as supplied by the appraisal districts.',
+    'Texas is an early-access pilot. Data: Texas Geographic Information Office (StratMap 2025), as supplied by the appraisal districts.',
     'No sale dates or prices, and no homestead data. Land use is the Texas state class (A home, C vacant lot, D rural land, F commercial); about half of parcels have one, and Travis County has none, so "likely vacant" is an estimate.',
     'Some counties supply no market values. Acreage is missing for about 5% of parcels. Owner mailing state is present for about 98%.',
   ],

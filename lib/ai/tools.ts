@@ -5,6 +5,7 @@ import {
   AccessError, InputError, NotFoundError, compsSchema, getComps, getParcel, parcelContext, searchFilters, searchParcels,
 } from '@/lib/parcels';
 import { findPlace } from '@/lib/geocode';
+import { isSupportedState } from '@/lib/parcels/states';
 
 const parcelKey = z.string().min(5).max(80).describe('parcel_key from a previous tool result, e.g. "FL-20-41-04-26-019193-000-00"');
 
@@ -53,6 +54,10 @@ export async function executeTool(name: string, rawInput: unknown, userId: strin
   }
   try {
     const a: any = parsed.data;
+    // Only Florida has Analyst data. Other states (Texas, North Carolina pilots) get a clear answer instead of a generic failure.
+    if (typeof a.state === 'string' && !isSupportedState(a.state)) {
+      return { ok: false, content: JSON.stringify({ error: 'STATE_NOT_AVAILABLE', message: `The AI Analyst covers Florida only for now. ${a.state.toUpperCase()} is not available to it yet; tell the user, and do not substitute Florida data.` }), keys: [], summary: 'state not available' };
+    }
     let result: any, summary: string;
     if (tn === 'find_place') { result = await findPlace(a.query, a.state); summary = result.candidates[0] ? `${result.candidates[0].name} (${result.candidates[0].confidence})` : 'no match'; }
     else if (tn === 'search_parcels') { result = await searchParcels(userId, a); summary = `${result.returned} of ${result.total} parcels`; }

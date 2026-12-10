@@ -38,6 +38,7 @@ export default function Dashboard() {
 
   const [userTier, setUserTier] = useState<'demo' | 'paid'>('demo');
   const [userRole, setUserRole] = useState<string>('user'); // Admin Role
+  const [pilotStates, setPilotStates] = useState(false); // may use the Texas / North Carolina pilots (shows the state picker)
 
   const [parcels, setParcels] = useState<any[]>([]);
   const [geojson, setGeojson] = useState<any>({ type: 'FeatureCollection', features: [] });
@@ -66,6 +67,7 @@ export default function Dashboard() {
       .then(res => res.json())
       .then(data => {
          if (data.role) setUserRole(data.role); // Set Role
+         setPilotStates(!!data.pilotStates); // admins, plus granted accounts when the pilot states are opened to them
 
          if (data.selected) setUnlockedCounties(data.selected); // Set Unlocked Counties
 
@@ -371,7 +373,7 @@ export default function Dashboard() {
       )}
       
       {isPilotState(searchState) && (
-        <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : 'North Carolina'} pilot (admins only). {searchState === 'TX' ? TX_CREDIT : NC_CREDIT}</div>
+        <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : 'North Carolina'} pilot (early access). {searchState === 'TX' ? TX_CREDIT : NC_CREDIT}</div>
       )}
 
       {!aiResults && hasScope && areaCleared && (
@@ -411,7 +413,7 @@ export default function Dashboard() {
             initialFilters={areaFilters}
             searchState={searchState}
             onStateChange={handleStateChange}
-            isAdmin={userRole === 'admin'}
+            isAdmin={userRole === 'admin' || pilotStates}
             onFilterChange={(f: any) => setFilters(stripArea(f))}
             onClearArea={() => { setSearchArea(null); setClearShapeSignal((n) => n + 1); }}
             userTier={userTier}
