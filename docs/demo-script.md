@@ -58,7 +58,7 @@ If an answer is slow or it says it stopped: "That means it hit its time limit: I
 
 Do not sell hard. Offer a **pilot**:
 
-> "Let us set up two or three of your agents free for 30 days in the counties you work. We only ask that you tell us what is missing."
+> "Let us set up two or three of your agents free for 14 days in the counties you work. We only ask that you tell us what is missing."
 
 Then ask for three things:
 1. Which counties and which agents.
