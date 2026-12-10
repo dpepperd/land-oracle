@@ -14,6 +14,9 @@ const check = (name: string, ok: boolean, detail = '') => results.push(`${ok ? '
   check('mode "grants" (any case, spaces) turns grants on', pilotAccessMode('grants') === 'grants' && pilotAccessMode(' GRANTS ') === 'grants');
   check('admin: always allowed', canUsePilotStates({ isAdmin: true, subscriptionStatus: null }, 'admins') && canUsePilotStates({ isAdmin: true, subscriptionStatus: null }, 'grants'));
   check('granted account: only in grants mode', !canUsePilotStates({ isAdmin: false, subscriptionStatus: 'granted' }, 'admins') && canUsePilotStates({ isAdmin: false, subscriptionStatus: 'granted' }, 'grants'));
+  check('mode "subscribers" parses', pilotAccessMode('subscribers') === 'subscribers');
+  for (const [t, st, want] of [['pro','active',true],['scout','trialing',true],['scout','past_due',false],['free',null,false],['statewide','active',false]] as const) check(`subscribers mode: ${t}/${st ?? 'none'} => ${want}`, canUsePilotStates({ isAdmin: false, subscriptionStatus: st as any, tier: t }, 'subscribers') === want);
+  check('subscribers mode: granted account still allowed', canUsePilotStates({ isAdmin: false, subscriptionStatus: 'granted', tier: 'pro' }, 'subscribers'));
   for (const st of ['active', 'trialing', 'past_due', null]) check(`${st ?? 'no status'} account: never allowed, even in grants mode`, !canUsePilotStates({ isAdmin: false, subscriptionStatus: st as any }, 'grants'));
 
   const { default: pool } = await import('../../lib/db');
@@ -56,6 +59,17 @@ const check = (name: string, ok: boolean, detail = '') => results.push(`${ok ? '
 
     process.env.PILOT_STATES_OPEN_TO = 'grants';
     as(grant); r = await post(search, TX);
+    check('grants mode: granted account with no NC/TX counties picked is told to pick (403 county_required)', r.status === 403 && r.json?.error === 'county_required', `status ${r.status} ${JSON.stringify(r.json)?.slice(0, 80)}`);
+    const { setCounties } = await import('../../lib/entitlements');
+    const bad = await setCounties(grant, ['TX:Nowhere']);
+    check('setCounties rejects an unknown county', !bad.ok);
+    const saved = await setCounties(grant, ['TX:Bexar', 'NC:Wake', 'Clay']);
+    check('setCounties saves a mix of states (Florida plain, others prefixed)', saved.ok, JSON.stringify(saved));
+    const rows = (await pool.query('select county from user_county_access where user_id = $1 order by county', [ids[0]])).rows.map((x: any) => x.county);
+    check('stored keys are Clay, NC:Wake, TX:Bexar', rows.join(',') === 'Clay,NC:Wake,TX:Bexar', rows.join(','));
+    as(grant); r = await post(search, { ...TX, counties: ['Harris'] });
+    check('grants mode: a Texas county they did not pick is refused (403 county_not_included)', r.status === 403 && r.json?.error === 'county_not_included', `status ${r.status}`);
+    as(grant); r = await post(search, TX);
     check('grants mode: granted account can search Texas', r.status === 200 && r.json.list.length > 0, `status ${r.status}`);
     as(grant); r = await post(search, NC);
     check('grants mode: granted account can search North Carolina', r.status === 200 && r.json.list.length > 0, `status ${r.status}`);
@@ -70,6 +84,27 @@ const check = (name: string, ok: boolean, detail = '') => results.push(`${ok ? '
     check('grants mode: granted Pro account can export Texas (CSV, not an error)', r.status === 200 && r.json === null, `status ${r.status} ${JSON.stringify(r.json)?.slice(0, 80)}`);
     as(free); r = await post(exportRoute, TX);
     check('grants mode: free account export is refused', r.status === 403, `status ${r.status}`);
+
+    // Subscribers mode: paying Scout/Pro accounts may pick counties in any state; free accounts never.
+    process.env.PILOT_STATES_OPEN_TO = 'subscribers';
+    as(paid); r = await post(search, TX);
+    check('subscribers mode: paying account with no counties picked is told to pick', r.status === 403 && r.json?.error === 'county_required', `status ${r.status}`);
+    const sp = await setCounties(paid, ['TX:Bexar']);
+    as(paid); r = await post(search, TX);
+    check('subscribers mode: paying account searches its picked Texas county', sp.ok && r.status === 200 && r.json.list.length > 0, `status ${r.status}`);
+    as(paid); r = await post(search, NC);
+    check('subscribers mode: ...but not an NC county it did not pick', r.status === 403, `status ${r.status}`);
+    as(free); r = await post(search, TX);
+    check('subscribers mode: free account still refused', r.status === 403 && r.json?.error === 'state_not_available', `status ${r.status}`);
+    const sf = await setCounties(free, ['TX:Bexar']);
+    check('subscribers mode: free account cannot save an NC/TX county', !sf.ok);
+    process.env.PILOT_STATES_OPEN_TO = 'grants';
+    const so = await setCounties(paid, ['TX:Bexar']);
+    check('grants mode: a paying account cannot save an NC/TX county', !so.ok);
+    // Florida search ignores NC/TX keys
+    process.env.PILOT_STATES_OPEN_TO = 'subscribers';
+    as(grant); r = await post(search, { counties: ['Wake'], acreageMin: 20, limit: 5 });
+    check('Florida search never treats NC:Wake as a Florida county', r.status === 200 && (r.json?.list?.length ?? 0) === 0, `status ${r.status} n=${r.json?.list?.length}`);
 
     // Florida is untouched by all of this: a granted account still searches Florida the normal way.
     as(grant); r = await post(search, { counties: ['Clay'], acreageMin: 20, limit: 5 });

@@ -121,6 +121,7 @@ export async function GET(request: Request) {
       subscriptionStatus: ent.subscriptionStatus,
       cancelAtPeriodEnd: ent.cancelAtPeriodEnd,
       pilotStates: canUsePilotStates(ent),   // may this account use the Texas / North Carolina pilots (shows the state picker)
+      pilotAllCounties: ent.isAdmin,         // admins search every county in the pilot states; everyone else only the counties they picked
     });
   } catch (error) {
     console.error('Error fetching user counties:', error);

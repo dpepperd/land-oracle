@@ -4,6 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 import { claimCounty, hasCountyAccess, getEntitlements, setCounties } from '@/lib/entitlements';
 import { revalidatePath } from 'next/cache';
 import { requireBetaAccess } from '@/lib/auth-guard';
+import { canUsePilotStates } from '@/lib/pilotAccess';
 
 export async function claimCountyAction(county: string) {
   await requireBetaAccess(); // Enforce Beta Access
@@ -43,7 +44,8 @@ export async function claimCountyAction(county: string) {
 export async function checkEntitlementsAction() {
     const { userId } = await auth();
     if (!userId) return null;
-    return await getEntitlements(userId);
+    const ent = await getEntitlements(userId);
+    return { ...ent, pilotStates: canUsePilotStates(ent) };
 }
 
 export async function setCountiesAction(counties: string[]) {

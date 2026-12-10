@@ -33,12 +33,19 @@ export default function Dashboard() {
   const [searchArea, setSearchArea] = useState<SearchArea | null>(null);
   // Florida is the live product; North Carolina is an admin-only pilot (the state picker only shows for admins).
   const [searchState, setSearchState] = useState<SearchState>('FL');
+  // Tell the AI Analyst panel which state the map is on (it only covers Florida for now).
+  useEffect(() => {
+    try { sessionStorage.setItem('lo:search-state', searchState); } catch { /* ignore */ }
+    window.dispatchEvent(new CustomEvent('landoracle:search-state', { detail: searchState }));
+    return () => { try { sessionStorage.removeItem('lo:search-state'); } catch { /* ignore */ } window.dispatchEvent(new CustomEvent('landoracle:search-state', { detail: 'FL' })); };
+  }, [searchState]);
   const [clearShapeSignal, setClearShapeSignal] = useState(0);
   const areaFilters = useMemo(() => withArea(filters, searchArea), [filters, searchArea]);
 
   const [userTier, setUserTier] = useState<'demo' | 'paid'>('demo');
   const [userRole, setUserRole] = useState<string>('user'); // Admin Role
   const [pilotStates, setPilotStates] = useState(false); // may use the Texas / North Carolina pilots (shows the state picker)
+  const [pilotAllCounties, setPilotAllCounties] = useState(true); // false = a paying/granted account: NC/TX lists show only their picked counties
 
   const [parcels, setParcels] = useState<any[]>([]);
   const [geojson, setGeojson] = useState<any>({ type: 'FeatureCollection', features: [] });
@@ -68,6 +75,7 @@ export default function Dashboard() {
       .then(data => {
          if (data.role) setUserRole(data.role); // Set Role
          setPilotStates(!!data.pilotStates); // admins, plus granted accounts when the pilot states are opened to them
+         setPilotAllCounties(data.pilotAllCounties !== false);
 
          if (data.selected) setUnlockedCounties(data.selected); // Set Unlocked Counties
 
@@ -418,6 +426,7 @@ export default function Dashboard() {
             onClearArea={() => { setSearchArea(null); setClearShapeSignal((n) => n + 1); }}
             userTier={userTier}
             unlockedCounties={unlockedCounties}
+            pilotCounties={pilotAllCounties ? undefined : unlockedCounties}
             onUpsell={() => {
                 setShowUpsell(true);
             }}
