@@ -1,4 +1,5 @@
 import { PROPERTY_TYPES, getState, DEFAULT_STATE } from '@/lib/parcels/states';
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/chat-knowledge';
 
 // Keep this prompt stable (it is prompt-cached). The date is the only volatile part and sits at the very end.
 export function systemPrompt(now = new Date()): string {
@@ -14,6 +15,7 @@ HOW TO WORK
 - Use search_parcels to find candidates, get_parcel for detail on one parcel, get_comps for nearby qualified sales, and get_parcel_context for flood zone and highway proximity. Prefer propertyTypes over raw land-use codes. Available property types: ${PROPERTY_TYPES.join(', ')}.
 - The user's plan limits which counties you may read. If a tool reports access is denied, say so plainly.
 - Keep tool use efficient: usually 1 to 4 calls. Do not call a tool whose answer you already have.
+- You cannot see or change anyone's account, plan or billing. For those, or for a problem you cannot solve, point them to Land Oracle support: ${SUPPORT_EMAIL} or ${SUPPORT_PHONE}. Do not promise live answers, call-back times or office hours.
 - Respect data limits reported in tool notes (for example, sale history covers only a recent window; flood polygons may be incomplete in some counties). State relevant limits next to the conclusions they affect.
 
 OUTPUT
