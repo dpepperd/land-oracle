@@ -12,14 +12,17 @@ const CFG = {
   lenoir: { name: 'Lenoir', url: 'https://services3.arcgis.com/nJbIFHiSnaX0z0hS/arcgis/rest/services/LenoirNC_Parcels_Zoning_Addressing/FeatureServer/6', page: 1000, fields: 'NC_PIN,RoutingNum,Descriptio' },
   yancey: { name: 'Yancey', url: 'https://gis.yanceycountync.org/server/rest/services/OperationalLayers2025/MapServer/0', page: 1000, fields: 'PIN,STATE_CLAS,CLASS,CURRENT_BLDG_VALUE' },
   washington: { name: 'Washington', url: 'https://services6.arcgis.com/hBMRLv0wWV0IhJ8I/arcgis/rest/services/Washington_Service/FeatureServer/9', page: 1000, fields: 'parcels_nc,Pin,PropertyClass,TypeUse,PropertyType' },
+  jackson: { name: 'Jackson', url: 'https://gis.jacksonnc.org/jcgis/rest/services/Tax_Admin/Appraisal/MapServer/0', page: 2000, fields: 'PIN,SegType,SegDesc,TotBldgValue,Value' },
+  davie: { name: 'Davie', url: 'https://gis.daviecountync.gov/server/rest/services/Parcels/MapServer/7', page: 2000, fields: 'NCPIN,ImprovementType,TR1Category,ParcelBuildingValue' },
+  beaufort: { name: 'Beaufort', url: 'https://services.gis.nc.gov/secure/rest/services/NC1Map_Parcels/FeatureServer/1', page: 5000, fields: 'altparno,parusedsc2', where: "cntyname='Beaufort' AND parusedsc2 IS NOT NULL AND parusedsc2<>''" },
 }[county];
-if (!CFG || !out) { console.error('usage: nc-arcgis-extract.cjs <lenoir|yancey|washington> codes.tsv'); process.exit(1); }
+if (!CFG || !out) { console.error('usage: nc-arcgis-extract.cjs <lenoir|yancey|washington|jackson|davie|beaufort> codes.tsv'); process.exit(1); }
 const n = (s) => String(s == null ? '' : s).trim();
 async function pull() {
   const meta = await (await fetch(CFG.url + '?f=json')).json(); const oid = meta.fields.find((f) => f.type === 'esriFieldTypeOID').name; const P = Math.min(CFG.page, meta.maxRecordCount || CFG.page);
   const rows = [];
   for (let off = 0; ; off += P) {
-    const u = `${CFG.url}/query?where=1%3D1&outFields=${CFG.fields}&returnGeometry=false&orderByFields=${oid}&resultOffset=${off}&resultRecordCount=${P}&f=json`;
+    const u = `${CFG.url}/query?where=${encodeURIComponent(CFG.where || '1=1')}&outFields=${CFG.fields}&returnGeometry=false&orderByFields=${oid}&resultOffset=${off}&resultRecordCount=${P}&f=json`;
     let j; for (let t = 0; t < 4; t++) { try { j = await (await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0' } })).json(); if (j.features) break; } catch {} await new Promise((s) => setTimeout(s, 3000)); }
     if (!j || !j.features) throw new Error('bad page at ' + off + ': ' + JSON.stringify(j).slice(0, 200));
     rows.push(...j.features.map((f) => f.attributes)); if (j.features.length < P && !j.exceededTransferLimit) break;
@@ -36,6 +39,20 @@ async function pull() {
     const exp = (s) => n(s).toUpperCase().replace(/\bRES\b/g, 'RESIDENTIAL').replace(/\bAGR\b/g, 'AGRICULTURAL').replace(/\bCOMM\b/g, 'COMMERCIAL').replace(/\bIMP\b/g, 'IMPROVED').replace(/\bVAC\b/g, 'VACANT').replace(/\s+-\s+/g, ' - ');
     const byPin = new Map(), byRoute = new Map(); for (const r of svc) { if (!n(r.Descriptio)) continue; byPin.set(n(r.NC_PIN), r); if (n(r.RoutingNum)) byRoute.set(n(r.RoutingNum), r); }
     for (const d of db) { const r = byPin.get(d.parcel_id) || (/^OID/.test(d.parcel_id) && d.alt_key ? byRoute.get(n(d.alt_key)) : null); if (!r) { unmatched++; continue; } put(d.parcel_id, '', exp(r.Descriptio)); }
+  } else if (county === 'beaufort') {
+    const m = new Map(svc.map((r) => [n(r.altparno), n(r.parusedsc2).toUpperCase()]));
+    for (const d of db) { const w = m.get(d.parcel_id); if (!w) { unmatched++; continue; } put(d.parcel_id, '', w); }
+  } else if (county === 'davie') {
+    const W = { R: 'RESIDENTIAL', C: 'COMMERCIAL', I: 'INDUSTRIAL', E: 'EXEMPT' };
+    const m = new Map(svc.filter((r) => n(r.NCPIN)).map((r) => [n(r.NCPIN), r]));
+    for (const d of db) { const r = m.get(d.parcel_id) || m.get(n(d.alt_key)); if (!r) { unmatched++; continue; } const c = n(r.TR1Category).toUpperCase(); const w = W[c]; if (!w || (c === 'R' && !(Number(r.ParcelBuildingValue) > 0))) { skipped++; continue; } put(d.parcel_id, n(r.ImprovementType), w); }
+  } else if (county === 'jackson') {
+    const best = new Map(); for (const r of svc) { const k = n(r.PIN); if (!k) continue; const o = best.get(k); if (!o || Number(r.Value) > Number(o.Value)) best.set(k, r); }
+    for (const d of db) { const r = best.get(d.parcel_id) || best.get(n(d.alt_key)); if (!r) { unmatched++; continue; } const t = n(r.SegType), desc = n(r.SegDesc).toUpperCase(); let w = null;
+      if (t === '0198') w = 'CEMETERY'; else if (t === '0400') w = 'AGRICULTURAL - FORESTRY';
+      else if (/^01/.test(t) && t !== '0199') w = Number(r.TotBldgValue) > 0 ? 'RESIDENTIAL - ' + desc : null;
+      else if (/^05/.test(t) && t !== '0599') w = 'COMMERCIAL - ' + desc; else if (/^06/.test(t)) w = 'INDUSTRIAL - ' + desc;
+      if (!w) { skipped++; continue; } put(d.parcel_id, t, w); }
   } else if (county === 'yancey') {
     const W = { R: 'RESIDENTIAL', A: 'AGRICULTURAL', E: 'EXEMPT', C: 'COMMERCIAL', I: 'INDUSTRIAL' };
     const byPin = new Map(svc.filter((r) => n(r.PIN)).map((r) => [n(r.PIN), r]));
