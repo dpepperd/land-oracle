@@ -133,3 +133,14 @@ NC county property-record links (feat/nc-county-links), NC CSV export, AI Analys
 - **Not yet researched:** the other counties (see the list in the app code: any county without an entry shows plain text).
 - Wake's link uses the legacy `services.wake.gov/realestate` path because the newer TaxPortal was down during testing. Re-test it periodically.
 - Tests: `npx tsx scripts/ai/test-nc-links.ts`.
+
+## Land use gaps (checked 2026-12-10)
+
+Counting use code OR use description, NC is 79% covered (4.66 of 5.89 million parcels). Guilford, Forsyth, Cumberland, Johnston and Union already have descriptions (code empty). 38 counties are under 85% (about 1.2 million parcels), most at 0%. The fill comes from each county's own public ArcGIS service, because the NC OneMap file leaves the field empty for them.
+
+- **Carteret: applied.** `scripts/data-layers/nc-carteret-extract.cjs` reads the county's `Layers/Parceldata` service (`PIN15` = our `parcel_id`, `Use_code`, `Use_desc`); `nc-county-use.cjs <tsv> --county=Carteret [--apply]` tests on a temp copy by default, and with `--apply` writes a backup CSV and updates in one transaction, only rows with no code and no description. 56,918 of 64,151 rows (88.7%). `likely_vacant` not touched. Then `nc-use-categories.cjs` rebuilds the wording -> category lookup (view `parcels_nc_current` reads `nc_use_map`). Carteret's zone wordings (CANALFRONT, MARSH, OCEANFRONT, WATER PROXIMITY PRIMARY) do not map to a category. A generic "UNDEVELOPED = vacant" rule was tried and dropped: it would flip Buncombe's "UNDEVELOPED FARMLAND" (2,637 rows) and Haywood's mixed-use parcels.
+- **Onslow:** `LANDUSECODE` is empty on every parcel; only a broad type (R 90,339, C 6,351, V 161, I 53). R includes vacant lots, so not used.
+- **Cabarrus:** the open-data `Tax_Parcels` layer only has `VacantOrImproved` (V 16,531, I 77,019); the "Real Property Parcel" spreadsheet needs a login.
+- **Rowan:** no use class on any public layer (neighborhood code is a valuation zone; only exempt and present-use flags exist).
+- **Orange:** the county ArcGIS server needs a login; the "Download GIS Data" page (orangecountync.gov/2057) lists shapefiles, not yet read (needs a browser).
+- **Robeson:** no public service found; GIS Coordinator (910) 737-4025.

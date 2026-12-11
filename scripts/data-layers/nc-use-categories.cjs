@@ -17,7 +17,7 @@ const pool = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false 
   }
   console.log('mapped wordings:', vals.length, 'of', rows.length);
   let def = (await pool.query(`select pg_get_viewdef('public.parcels_nc_current'::regclass, true) d`)).rows[0].d.trim().replace(/;$/, '');
-  if (/lu_cat/.test(def)) def = def.replace(/,\s*COALESCE\(m\.cat[\s\S]*?AS lu_cat/, '').replace(/\s+LEFT JOIN public\.nc_use_map[^\n]*/, '');
+  if (/lu_cat/.test(def)) def = def.replace(/,\s*COALESCE\(m\.cat[\s\S]*?AS lu_cat/, '').replace(/\s+LEFT JOIN (?:public\.)?nc_use_map[^\n]*/, '');
   if (!/FROM parcels_nc$/.test(def)) throw new Error('unexpected view definition tail: ' + def.slice(-80));
   const next = def.replace(/FROM parcels_nc$/, `FROM parcels_nc LEFT JOIN public.nc_use_map m ON m.u_desc = upper(btrim(parcels_nc.use_desc))`)
     .replace(/\n\s+source_revised,/, '\n    source_revised,').replace(/(acreage_source)\s+FROM/, `$1,\n    COALESCE(m.cat, CASE WHEN parcels_nc.likely_vacant THEN 'vacant' END) AS lu_cat\n   FROM`);

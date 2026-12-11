@@ -59,3 +59,4 @@ dump.sql
 verify_*.txt
 scripts/data-layers/tx-travis-use-backup-*.csv
 scripts/data-layers/tx-pacs-use-backup-*.csv
+scripts/data-layers/nc-county-use-backup-*.csv
