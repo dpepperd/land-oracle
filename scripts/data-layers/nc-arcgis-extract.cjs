@@ -12,6 +12,7 @@ const CFG = {
   lenoir: { name: 'Lenoir', url: 'https://services3.arcgis.com/nJbIFHiSnaX0z0hS/arcgis/rest/services/LenoirNC_Parcels_Zoning_Addressing/FeatureServer/6', page: 1000, fields: 'NC_PIN,RoutingNum,Descriptio' },
   yancey: { name: 'Yancey', url: 'https://gis.yanceycountync.org/server/rest/services/OperationalLayers2025/MapServer/0', page: 1000, fields: 'PIN,STATE_CLAS,CLASS,CURRENT_BLDG_VALUE' },
   washington: { name: 'Washington', url: 'https://services6.arcgis.com/hBMRLv0wWV0IhJ8I/arcgis/rest/services/Washington_Service/FeatureServer/9', page: 1000, fields: 'parcels_nc,Pin,PropertyClass,TypeUse,PropertyType' },
+  onslow: { name: 'Onslow', url: 'https://gismaps.onslowcountync.gov/server/rest/services/WEB_PUBLICATIONS/County_Map_Layers/MapServer/0', page: 2000, fields: 'PARID,PIN,ALTID,PROPERTYTYPE,STRUCTURESTYLE,COM_DESCR' },
   jackson: { name: 'Jackson', url: 'https://gis.jacksonnc.org/jcgis/rest/services/Tax_Admin/Appraisal/MapServer/0', page: 2000, fields: 'PIN,SegType,SegDesc,TotBldgValue,Value' },
   davie: { name: 'Davie', url: 'https://gis.daviecountync.gov/server/rest/services/Parcels/MapServer/7', page: 2000, fields: 'NCPIN,ImprovementType,TR1Category,ParcelBuildingValue' },
   beaufort: { name: 'Beaufort', url: 'https://services.gis.nc.gov/secure/rest/services/NC1Map_Parcels/FeatureServer/1', page: 5000, fields: 'altparno,parusedsc2', where: "cntyname='Beaufort' AND parusedsc2 IS NOT NULL AND parusedsc2<>''" },
@@ -39,6 +40,12 @@ async function pull() {
     const exp = (s) => n(s).toUpperCase().replace(/\bRES\b/g, 'RESIDENTIAL').replace(/\bAGR\b/g, 'AGRICULTURAL').replace(/\bCOMM\b/g, 'COMMERCIAL').replace(/\bIMP\b/g, 'IMPROVED').replace(/\bVAC\b/g, 'VACANT').replace(/\s+-\s+/g, ' - ');
     const byPin = new Map(), byRoute = new Map(); for (const r of svc) { if (!n(r.Descriptio)) continue; byPin.set(n(r.NC_PIN), r); if (n(r.RoutingNum)) byRoute.set(n(r.RoutingNum), r); }
     for (const d of db) { const r = byPin.get(d.parcel_id) || (/^OID/.test(d.parcel_id) && d.alt_key ? byRoute.get(n(d.alt_key)) : null); if (!r) { unmatched++; continue; } put(d.parcel_id, '', exp(r.Descriptio)); }
+  } else if (county === 'onslow') {
+    const byAlt = new Map(), byPar = new Map(); for (const r of svc) { if (n(r.ALTID)) byAlt.set(n(r.ALTID), r); if (n(r.PARID)) byPar.set(n(r.PARID), r); }
+    for (const d of db) { const r = byAlt.get(d.parcel_id) || byPar.get(n(d.alt_key)) || byPar.get(d.parcel_id); if (!r) { unmatched++; continue; }
+      const t = n(r.PROPERTYTYPE).toUpperCase(), st = n(r.STRUCTURESTYLE).toUpperCase(), cd = n(r.COM_DESCR).toUpperCase(); let w = null;
+      if (cd) w = 'COMMERCIAL - ' + cd; else if (t === 'R' && st) w = 'RESIDENTIAL - ' + st; else if (t === 'C') w = 'COMMERCIAL'; else if (t === 'I') w = 'INDUSTRIAL'; else if (t === 'V') w = 'VACANT';
+      if (!w) { skipped++; continue; } put(d.parcel_id, t, w); }
   } else if (county === 'beaufort') {
     const m = new Map(svc.map((r) => [n(r.altparno), n(r.parusedsc2).toUpperCase()]));
     for (const d of db) { const w = m.get(d.parcel_id); if (!w) { unmatched++; continue; } put(d.parcel_id, '', w); }
