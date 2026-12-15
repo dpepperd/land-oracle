@@ -1,0 +1,3 @@
+## Hermes research notes
+Hermes is a research agent running on msiserver. It finds parcel data sources on the web and writes one markdown note per county to a folder that Syncthing mirrors to this PC at: Documents\HermesNotes (in my Windows user folder). Read those notes for verified source links, formats, licenses and record counts before loading any county's data. Treat them as research leads: confirm licenses and spot-check data before loading. Never write to the live database without showing me a plan and getting my approval. To hand Hermes a research request, write a markdown file into that same folder.
+Check TASKS.md in the HermesNotes folder at the start of every Land Oracle session.
