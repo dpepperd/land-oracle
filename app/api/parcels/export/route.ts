@@ -9,7 +9,7 @@ import { LIVE_COUNTIES, filterAllowedCounties } from '@/lib/counties';
 import { floridaOnlyOrAll } from '@/lib/stateCounties';
 import { countyCode, countyName } from '@/lib/parcels/key';
 import { toCSV } from '@/lib/csv';
-import { cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
+import { addressPattern, cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
 import { exportNc } from '@/lib/ncSearch';
 import { exportTx } from '@/lib/txSearch';
 
@@ -204,7 +204,7 @@ export async function POST(request: Request) {
         const coNos = exactNames.map((n) => countyCode(n)).filter((n): n is number => !!n);
         const cols = nalText.kind === 'id' ? ['n.parcel_id', 'n.alt_key'] : ['n.phy_addr1', 'n.own_addr1'];
         conditions.push(`p.match_key = ANY(ARRAY(SELECT CASE WHEN n.co_no = 74 THEN upper(regexp_replace(n.alt_key, '[^A-Za-z0-9]', '', 'g')) ELSE n.match_key END FROM dor.nal_2026 n WHERE n.co_no = ANY($${valIdx}) AND (${cols.map((c) => c + ' ILIKE $' + (valIdx + 1)).join(' OR ')})))`);
-        values.push(coNos, likePattern(nalText.value));
+        values.push(coNos, nalText.kind === 'address' ? addressPattern(nalText.value) : likePattern(nalText.value));
         valIdx += 2;
       }
     } else {

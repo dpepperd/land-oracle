@@ -9,7 +9,7 @@ import { canUsePilotStates } from '@/lib/pilotAccess';
 import { selectedNamesFor } from '@/lib/stateCounties';
 import { absenteeSqlFor, addSellerSignalConditions } from '@/lib/sellerSignals';
 import type { searchSchema } from '@/lib/validation';
-import { likePattern } from '@/lib/searchText';
+import { addressPattern, likePattern } from '@/lib/searchText';
 import { toCSV } from '@/lib/csv';
 
 type SearchBody = z.infer<typeof searchSchema>;
@@ -78,7 +78,7 @@ function buildPilotFilter(cfg: PilotConfig, body: FilterBody): Filter {
     conditions.push(text.kind === 'id'
       ? `(p.parcel_id ILIKE $${valIdx} OR p.alt_key ILIKE $${valIdx})`
       : `(p.phy_addr1 ILIKE $${valIdx} OR p.own_addr1 ILIKE $${valIdx})`);
-    values.push(likePattern(text.value)); // wildcards typed by the user are taken literally (the 3-character minimum is checked in the route)
+    values.push(text.kind === 'address' ? addressPattern(text.value) : likePattern(text.value)); // wildcards typed by the user are taken literally (the 3-character minimum is checked in the route)
     valIdx++;
   } else {
     if (vacantOnly) conditions.push('p.likely_vacant');
