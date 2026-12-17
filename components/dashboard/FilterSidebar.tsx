@@ -7,6 +7,7 @@ import { LAND_USE_CATS } from '@/lib/landUseCats';
 import { TX_COUNTY_NAMES } from '@/lib/txStates';
 import { selectedNamesFor } from '@/lib/stateCounties';
 import { STATE_NOTES, isPilotState, type SearchState } from '@/lib/searchState';
+import { coverageTag, weakCounties } from '@/lib/landUseCoverage';
 
 /**
  * FIXED FilterSidebar
@@ -646,6 +647,10 @@ export default function FilterSidebar({
                     />
                     <span className="text-sm text-slate-800 dark:text-gray-100 font-medium">{county}</span>
                   </div>
+                  {isPilotState(searchState) && (() => {
+                    const cov = coverageTag(searchState as 'NC' | 'TX', county);
+                    return cov ? <span title={cov.long} className={`text-[10px] whitespace-nowrap ${cov.level === 'good' ? 'text-emerald-600 dark:text-emerald-400' : cov.level === 'limited' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}`}>{cov.short}</span> : null;
+                  })()}
                 </label>
               );
             })}
@@ -696,8 +701,24 @@ export default function FilterSidebar({
               ))}
             </div>
             <p className="text-[10px] text-gray-400 mt-1">{searchState === 'TX'
-              ? 'From the Texas property class. Parcels in counties that do not supply one (Travis, Dallas, El Paso, Fort Bend, Montgomery, Williamson and others) only match "Vacant land" when they look vacant.'
-              : 'Sorted from each county’s own wording for the use, so a few parcels may land in the wrong group. About a quarter have no use recorded and only match "Vacant land" when they look vacant.'}</p>
+              ? 'From the Texas property class. Parcels with no class only match "Vacant land" when they look vacant.'
+              : 'Sorted from each county’s own wording for the use, so a few parcels may land in the wrong group. Parcels with no use recorded only match "Vacant land" when they look vacant.'}</p>
+            {(() => {
+              const weak = weakCounties(searchState as 'NC' | 'TX', filters.counties || []);
+              if (!weak.length) return null;
+              return (
+                <div className="mt-2 rounded border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 p-2">
+                  <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Land use is incomplete in {weak.length === 1 ? 'this county' : 'some of your counties'}</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {weak.slice(0, 5).map((w) => (
+                      <li key={w.name} className="text-[10px] text-amber-800 dark:text-amber-200 leading-snug">{w.name}: {w.tag.pct === 0 ? 'no land-use data yet' : `${w.tag.pct}% of parcels classed`}</li>
+                    ))}
+                    {weak.length > 5 && <li className="text-[10px] text-amber-800 dark:text-amber-200">and {weak.length - 5} more</li>}
+                  </ul>
+                  <p className="mt-1 text-[10px] text-amber-800 dark:text-amber-200 leading-snug">A land-use filter leaves out parcels with no class, so results there are a partial list. Owner, address, acreage and value search still cover every parcel.</p>
+                </div>
+              );
+            })()}
           </div>
         )}
 

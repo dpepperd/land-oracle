@@ -9,6 +9,7 @@ import { Loader2, MapPin, X } from 'lucide-react';
 import { checkEntitlementsAction, setCountiesAction } from '@/app/actions/territories';
 import { COUNTY_STATES, STATE_LABEL, countyKey, countyNamesFor, normalizeCountyKey, parseCountyKey, type CountyState } from '@/lib/stateCounties';
 import { shouldOpenCountyPicker } from '@/lib/county-picker';
+import { coverageTag, LAND_USE_COVERAGE_AS_OF } from '@/lib/landUseCoverage';
 
 export default function CountyPickerModal() {
   const { isLoaded, userId } = useAuth();
@@ -78,15 +79,19 @@ export default function CountyPickerModal() {
             </div>
           )}
           {pilot && <p className="mt-2 text-slate-500 text-xs">Counties in any state count toward your allowance.</p>}
+          {pilot && tab !== 'FL' && <p className="mt-1 text-slate-500 text-xs">The percent is how many of a county’s parcels have a land-use class (as of {LAND_USE_COVERAGE_AS_OF}). Owner, address, acreage and value search work in every county.</p>}
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search counties..." className="mt-3 w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/60" />
         </div>
         <div className="px-6 py-3 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2">
           {list.map((c) => {
             const on = selected.includes(countyKey(tab, c)); const disabled = !on && full;
+            const cov = tab !== 'FL' ? coverageTag(tab, c) : null;
             return (
               <button key={c} onClick={() => toggle(c)} disabled={disabled}
                 className={`flex items-center gap-2 text-left px-3 py-2 rounded-lg border text-sm transition ${on ? 'bg-blue-600/20 border-blue-500 text-white' : disabled ? 'border-slate-800 text-slate-600 cursor-not-allowed' : 'border-slate-700 text-slate-300 hover:border-slate-500'}`}>
-                <MapPin size={14} className={on ? 'text-blue-400' : 'text-slate-500'} /> {c}
+                <MapPin size={14} className={on ? 'text-blue-400' : 'text-slate-500'} />
+                <span className="flex-1">{c}</span>
+                {cov && <span title={cov.long} className={`text-[10px] whitespace-nowrap ${cov.level === 'good' ? 'text-emerald-400' : cov.level === 'limited' ? 'text-amber-400' : 'text-red-400'}`}>{cov.short}</span>}
               </button>
             );
           })}
