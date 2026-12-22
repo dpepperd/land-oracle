@@ -15,6 +15,7 @@ import { searchTx } from '@/lib/txSearch';
 import { addressPattern, cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
 import { floridaOnlyOrAll } from '@/lib/stateCounties';
 import { areaMessageFrom } from '@/lib/areaLimits';
+import { mailStreetSql } from '@/lib/mailStreet';
 
 /**
  * ULTIMATE SPATIAL SEARCH FIX - January 2026
@@ -238,7 +239,7 @@ export async function POST(request: Request) {
       WITH user_context AS (SELECT id, role FROM users WHERE clerk_id = $${valIdx})
       SELECT 
         p.parcel_key as id, p.parcel_key, p.county, COALESCE(p.parcel_id, p.parcelno) as parcel_id, p.parcelno, p.alt_key, 
-        p.own_name as owner_name, p.own_addr1 as owner_address, p.own_city as owner_city, p.own_state as owner_state, p.own_zipcd as owner_zip, 
+        p.own_name as owner_name, ${mailStreetSql('p')} as owner_address, p.own_city as owner_city, p.own_state as owner_state, p.own_zipcd as owner_zip, 
         p.acreage, p.dor_uc as land_use, ${propertyAddressSql()} as property_address, ${addressNoNumberSql()} as address_no_number, p.jv as market_value,
         p.sale_prc1, p.sale1_date, p.sale_prc2, p.sale2_date, p.sale_prc3, p.sale3_date, p.living_area_sqft, p.year_built,
         (p.own_state != 'FL' AND p.own_state IS NOT NULL) as out_of_state,

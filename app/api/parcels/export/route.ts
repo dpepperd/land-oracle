@@ -13,6 +13,7 @@ import { addressPattern, cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT 
 import { exportNc } from '@/lib/ncSearch';
 import { exportTx } from '@/lib/txSearch';
 import { areaMessageFrom } from '@/lib/areaLimits';
+import { mailStreetSql } from '@/lib/mailStreet';
 
 // CSV writing (with spreadsheet formula protection) is shared with the AI export: lib/csv.ts
 
@@ -225,7 +226,7 @@ export async function POST(request: Request) {
         COALESCE(p.parcel_id, p.parcelno) as parcel_id, 
         p.alt_key,
         p.own_name as owner_name, 
-        p.own_addr1 as owner_address, 
+        ${mailStreetSql('p')} as owner_address, 
         p.own_city as owner_city, 
         p.own_state as owner_state, 
         p.own_zipcd as owner_zip, 

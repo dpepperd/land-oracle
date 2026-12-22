@@ -2,6 +2,8 @@
 // Used by BOTH /api/parcels/search and /api/parcels/export so a CSV always matches what the user sees.
 // Alias `p` = parcels_current_all.
 
+import { mailStreetSql } from '@/lib/mailStreet';
+
 /**
  * Absentee = the owner's mailing address does not look like the property:
  *   - the owner's state is not FL, OR the 5-digit zip codes differ, OR the house numbers differ.
@@ -10,13 +12,14 @@
  */
 /** Absentee test for a given "home" state (the owner is out of state when own_state differs from it). */
 export function absenteeSqlFor(homeState: string): string {
+  const MS = mailStreetSql('p'); // line 1, or line 2 when line 1 is blank or a care-of line (Charlotte, Santa Rosa, others)
   const home = homeState.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2); // letters only: this text goes into SQL
   return `(
-  nullif(btrim(p.own_addr1), '') IS NOT NULL AND nullif(btrim(p.phy_addr1), '') IS NOT NULL AND (
+  nullif(btrim(${MS}), '') IS NOT NULL AND nullif(btrim(p.phy_addr1), '') IS NOT NULL AND (
     (p.own_state IS NOT NULL AND p.own_state <> '${home}')
     OR left(btrim(p.own_zipcd::text), 5) <> left(btrim(p.phy_zipcd::text), 5)
-    OR (substring(btrim(p.own_addr1) from '^[0-9]+') IS NOT NULL AND substring(btrim(p.phy_addr1) from '^[0-9]+') IS NOT NULL
-        AND substring(btrim(p.own_addr1) from '^[0-9]+') <> substring(btrim(p.phy_addr1) from '^[0-9]+'))
+    OR (substring(btrim(${MS}) from '^[0-9]+') IS NOT NULL AND substring(btrim(p.phy_addr1) from '^[0-9]+') IS NOT NULL
+        AND substring(btrim(${MS}) from '^[0-9]+') <> substring(btrim(p.phy_addr1) from '^[0-9]+'))
   )
 )`;
 }
