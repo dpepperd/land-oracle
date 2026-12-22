@@ -18,7 +18,7 @@ const fl = sidebar({ searchState: 'FL', isAdmin: false, onStateChange: noop });
 check('FL non-admin: no state picker', !/North Carolina/.test(fl));
 check('FL: Florida land use list and highway filter shown', /Land Use/.test(fl) && /Distance to Highway/.test(fl) && !/hidden"><div class="flex justify-between items-center mb-2"><label[^>]*>\s*Land Use/.test(fl));
 check('FL: homestead checkbox shown (not hidden)', /Not a homestead/.test(fl) && !/mb-2 cursor-pointer hidden/.test(fl));
-check('FL: Florida counties listed, no NC-only counties', /Alachua/.test(fl) && !/Mecklenburg/.test(fl));
+check('FL: paid user sees only their counties (Clay, Duval), no other FL or NC counties', /Clay/.test(fl) && /Duval/.test(fl) && !/Alachua/.test(fl) && !/Mecklenburg/.test(fl));
 
 const flAdmin = sidebar({ searchState: 'FL', isAdmin: true, onStateChange: noop });
 check('FL admin: state picker shows Florida and North Carolina buttons', /Florida/.test(flAdmin) && /North Carolina/.test(flAdmin));
