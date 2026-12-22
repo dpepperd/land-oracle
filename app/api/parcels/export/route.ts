@@ -12,6 +12,7 @@ import { toCSV } from '@/lib/csv';
 import { addressPattern, cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
 import { exportNc } from '@/lib/ncSearch';
 import { exportTx } from '@/lib/txSearch';
+import { areaMessageFrom } from '@/lib/areaLimits';
 
 // CSV writing (with spreadsheet formula protection) is shared with the AI export: lib/csv.ts
 
@@ -270,7 +271,7 @@ export async function POST(request: Request) {
     }
   } catch (error: any) {
     if (error instanceof z.ZodError) {
-        return NextResponse.json({ error: 'Invalid Input', details: error.issues }, { status: 400 });
+        return NextResponse.json({ error: 'Invalid Input', message: areaMessageFrom(error.issues), details: error.issues }, { status: 400 });
     }
     console.error('Export API Error:', error);
     return NextResponse.json(

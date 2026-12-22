@@ -29,6 +29,7 @@ import { NC_CREDIT } from '@/lib/ncStates';
 import { TX_CREDIT } from '@/lib/txStates';
 import { ncCountyLink, ncLinkNotice } from '@/lib/ncCountyLinks';
 import { txCountyLink } from '@/lib/txCountyLinks';
+import { MAX_DRAW_POINTS, DRAW_LIMIT_NOTE } from '@/lib/areaLimits';
 
 // Traffic Styles
 const trafficLayer: any = {
@@ -500,7 +501,7 @@ export default function MapView({
         onClick={(event) => {
             if (isDrawing) {
                 const newPoint = [event.lngLat.lng, event.lngLat.lat];
-                setDrawPoints(prev => [...prev, newPoint]);
+                setDrawPoints(prev => (prev.length >= MAX_DRAW_POINTS ? prev : [...prev, newPoint]));
                 return;
             }
 
@@ -1168,7 +1169,7 @@ export default function MapView({
                   
                   {/* Instructional Banner */}
                   <div className="bg-black/75 text-white px-3 py-1 rounded-md text-xs backdrop-blur-sm">
-                      {drawPoints.length === 0 ? "Click map to start drawing" : 
+                      {drawPoints.length >= MAX_DRAW_POINTS ? DRAW_LIMIT_NOTE : drawPoints.length === 0 ? "Click map to start drawing" : 
                        drawPoints.length < 3 ? "Click more points..." : 
                        "Shape ready! Click 'APPLY SEARCH AREA' above"}
                   </div>
