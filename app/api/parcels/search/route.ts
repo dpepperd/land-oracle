@@ -225,7 +225,7 @@ export async function POST(request: Request) {
       // Text searches run NAL-first (cheap scan by co_no) and then join to geometry; avoids scanning a whole county through the view.
       if (nalText) {
         const coNos = exactNames.map((n) => countyCode(n)).filter((n): n is number => !!n);
-        const cols = nalText.kind === 'id' ? ['n.parcel_id', 'n.alt_key'] : ['n.phy_addr1', 'n.own_addr1'];
+        const cols = nalText.kind === 'id' ? ['n.parcel_id', 'n.alt_key'] : ['n.phy_addr1', 'n.own_addr1', 'n.own_addr2'];
         conditions.push(`p.match_key = ANY(ARRAY(SELECT CASE WHEN n.co_no = 74 THEN upper(regexp_replace(n.alt_key, '[^A-Za-z0-9]', '', 'g')) ELSE n.match_key END FROM dor.nal_2026 n WHERE n.co_no = ANY($${valIdx}) AND (${cols.map((c) => c + ' ILIKE $' + (valIdx + 1)).join(' OR ')})))`);
         values.push(coNos, nalText.kind === 'address' ? addressPattern(nalText.value) : likePattern(nalText.value));
         valIdx += 2;
