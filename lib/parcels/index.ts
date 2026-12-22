@@ -6,6 +6,7 @@ import pool from '@/lib/db';
 import { AccessError, InputError, NotFoundError, assertCounty, resolveAccess, type Access } from './access';
 import { countyCode, countyName, parseParcelKey } from './key';
 import { DEFAULT_STATE, PROPERTY_TYPES, getState, type PropertyType } from './states';
+import { mailStreetSql, mailStreetOf } from '@/lib/mailStreet';
 
 export { AccessError, InputError, NotFoundError } from './access';
 export { parcelKeyFor, parseParcelKey, countyCode, countyName } from './key';
@@ -80,7 +81,8 @@ const ABSENTEE_SQL = `nullif(btrim(c.own_addr1),'') IS NOT NULL AND nullif(btrim
 
 function mapRow(r: any, state: string = DEFAULT_STATE): ParcelRow {
   const prof = getState(state);
-  const absentee = !!(r.own_addr1 && r.phy_addr1 && String(r.own_addr1).trim().toUpperCase() !== String(r.phy_addr1).trim().toUpperCase());
+  const mailStreet = mailStreetOf(r.own_addr1, r.own_addr2);
+  const absentee = !!(mailStreet && r.phy_addr1 && mailStreet.trim().toUpperCase() !== String(r.phy_addr1).trim().toUpperCase());
   return {
     parcel_key: r.parcel_key, parcel_id: r.parcel_id, county: r.county, state, use_code: r.use_code || null,
     property_type: prof.propertyTypeOf(r.use_code), use_description: prof.describeUseCode(r.use_code),

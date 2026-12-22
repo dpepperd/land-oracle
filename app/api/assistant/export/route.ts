@@ -8,6 +8,7 @@ import pool from '@/lib/db';
 import { AccessError, canReadCounty, resolveAccess } from '@/lib/parcels/access';
 import { countyName, parseParcelKey } from '@/lib/parcels/key';
 import { getEntitlements, trackExport } from '@/lib/entitlements';
+import { mailStreetSql } from '@/lib/mailStreet';
 import { toCSV } from '@/lib/csv'; // shared CSV writer with spreadsheet formula protection
 
 export const runtime = 'nodejs';
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
          COALESCE(p.parcel_id, p.parcelno) as parcel_id,
          p.alt_key,
          p.own_name as owner_name,
-         p.own_addr1 as owner_address,
+         ${mailStreetSql('p')} as owner_address,
          p.own_city as owner_city,
          p.own_state as owner_state,
          p.own_zipcd as owner_zip,
