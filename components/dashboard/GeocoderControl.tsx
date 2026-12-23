@@ -19,7 +19,7 @@ export default function GeocoderControl(props: GeocoderControlProps) {
       marker: props.marker ?? false,
       countries: 'us',
       ...(props.bbox ? { bbox: props.bbox } : {}),
-      placeholder: 'Jump map to a city or address (not owner search)',
+      placeholder: 'Jump map to a city or address',
       flyTo: {
         duration: 2000,
         zoom: 17,
