@@ -15,6 +15,13 @@ export const STATE_VIEW: Record<SearchState, [number, number, number]> = {
   TX: [-99.3, 31.2, 5.2],
 };
 
+/** Map place-search boundary per state: [west, south, east, north]. The search box only finds places inside this box (and in the US). */
+export const STATE_SEARCH_BBOX: Record<SearchState, [number, number, number, number]> = {
+  FL: [-87.7, 24.3, -79.8, 31.1],
+  NC: [-84.4, 33.7, -75.3, 36.7],
+  TX: [-106.7, 25.8, -93.4, 36.6],
+};
+
 /** Filters the pilot-state (NC, TX) searches does not use (they are Florida land-use codes, homestead data, FDOT highways). */
 const NC_UNSUPPORTED = ['landUse', 'nonHomestead', 'maxDistance'] as const;
 

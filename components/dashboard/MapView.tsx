@@ -24,7 +24,7 @@ import { useFlood, requestFlood } from '@/lib/floodClient';
 import OwnerContact from './OwnerContact';
 import * as turf from 'turf';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { STATE_VIEW, type SearchState } from '@/lib/searchState';
+import { STATE_VIEW, STATE_SEARCH_BBOX, type SearchState } from '@/lib/searchState';
 import { NC_CREDIT } from '@/lib/ncStates';
 import { TX_CREDIT } from '@/lib/txStates';
 import { ncCountyLink, ncLinkNotice } from '@/lib/ncCountyLinks';
@@ -551,7 +551,7 @@ export default function MapView({
         <ScaleControl unit={scaleUnit} />
         
         {/* MAPBOX GEOCODER COMPONENT */}
-        <GeocoderControl mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN as string} position="top-left" marker={false} />
+        <GeocoderControl key={focusState} mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN as string} position="top-left" marker={false} bbox={STATE_SEARCH_BBOX[focusState]} />
 
          {activeStyle === 'usgs' && (
             <Source
@@ -957,7 +957,7 @@ export default function MapView({
       )}
 
       {/* Style Switcher & Layers */}
-      <div className="absolute top-16 sm:top-20 left-4 z-10 flex flex-col gap-2">
+      <div className="absolute top-72 right-3 z-10 flex flex-col items-end gap-2">
         {/* Base Map Style */}
         <div className="relative">
           <button
@@ -969,7 +969,7 @@ export default function MapView({
           </button>
           
           {styleMenuOpen && (
-            <div className="absolute top-full left-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-md shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden py-1 z-20">
+            <div className="absolute top-full right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-md shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden py-1 z-20">
                {Object.entries(MAP_STYLES).map(([key, style]) => (
                 <button
                   key={key}
@@ -1001,7 +1001,7 @@ export default function MapView({
             </button>
 
             {dataLayersOpen && (
-                <div className="absolute top-full left-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-md shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden py-1 z-20">
+                <div className="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-slate-800 rounded-md shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden py-1 z-20">
                      <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider bg-gray-50 dark:bg-slate-700/50 border-b border-gray-100 dark:border-gray-700">
                         Map Overlays
                      </div>
