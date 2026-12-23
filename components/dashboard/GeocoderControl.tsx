@@ -7,6 +7,8 @@ type GeocoderControlProps = {
   mapboxAccessToken: string;
   position: ControlPosition;
   marker?: boolean;
+  /** [west, south, east, north]: the search only returns places inside this box. */
+  bbox?: [number, number, number, number];
 };
 
 export default function GeocoderControl(props: GeocoderControlProps) {
@@ -15,6 +17,9 @@ export default function GeocoderControl(props: GeocoderControlProps) {
       accessToken: props.mapboxAccessToken,
       mapboxgl: require('mapbox-gl'),
       marker: props.marker ?? false,
+      countries: 'us',
+      ...(props.bbox ? { bbox: props.bbox } : {}),
+      placeholder: 'Search an address or place',
       flyTo: {
         duration: 2000,
         zoom: 17,
