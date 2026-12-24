@@ -268,8 +268,8 @@ export default function AssistantPanel({ standalone = false }: { standalone?: bo
               <button onClick={() => (standalone ? window.close() : setIsOpen(false))} title="Close" className="text-slate-400 hover:text-white"><X size={20} /></button>
             </div>
           </div>
-          {(mapState === 'TX' || mapState === 'NC') && (
-            <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-500/30 text-amber-200 text-xs">AI Analyst: Florida only for now. You are viewing {mapState === 'TX' ? 'Texas' : 'North Carolina'}; the Analyst answers questions about Florida parcels.</div>
+          {(mapState === 'TX' || mapState === 'NC' || mapState === 'HI') && (
+            <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-500/30 text-amber-200 text-xs">AI Analyst: Florida only for now. You are viewing {mapState === 'TX' ? 'Texas' : mapState === 'HI' ? 'Hawaii' : 'North Carolina'}; the Analyst answers questions about Florida parcels.</div>
           )}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map((m) => (

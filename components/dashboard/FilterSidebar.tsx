@@ -5,6 +5,7 @@ import { Layers, X, Ruler, Edit2, CheckCircle2, ScanSearch, Eye, EyeOff, Lock, M
 import { NC_COUNTY_NAMES } from '@/lib/ncStates';
 import { LAND_USE_CATS } from '@/lib/landUseCats';
 import { TX_COUNTY_NAMES } from '@/lib/txStates';
+import { HI_COUNTY_NAMES } from '@/lib/hiStates';
 import { selectedNamesFor } from '@/lib/stateCounties';
 import { STATE_NOTES, isPilotState, type SearchState } from '@/lib/searchState';
 import { coverageTag, weakCounties } from '@/lib/landUseCoverage';
@@ -376,14 +377,14 @@ export default function FilterSidebar({
         {isAdmin && onStateChange && (
           <div className="mb-4">
             <div className="flex rounded-lg overflow-hidden border border-slate-600" role="group" aria-label="State">
-              {(['FL', 'NC', 'TX'] as const).map((st) => (
+              {(['FL', 'NC', 'TX', 'HI'] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => { if (st !== searchState) onStateChange(st); }}
                   className={`flex-1 py-2 text-xs font-bold uppercase tracking-wide transition-colors ${searchState === st ? 'bg-blue-600 text-white' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}`}
                 >
-                  {st === 'FL' ? 'Florida' : st === 'NC' ? 'North Carolina' : 'Texas'}
+                  {st === 'FL' ? 'Florida' : st === 'NC' ? 'N. Carolina' : st === 'TX' ? 'Texas' : 'Hawaii'}
                 </button>
               ))}
             </div>
@@ -607,7 +608,7 @@ export default function FilterSidebar({
             </div>
           )}
           <div className="max-h-40 overflow-y-auto border border-theme rounded p-2 bg-theme-input shadow-sm">
-            {(searchState === 'NC' ? NC_COUNTY_NAMES : searchState === 'TX' ? TX_COUNTY_NAMES : FLORIDA_COUNTIES)
+            {(searchState === 'NC' ? NC_COUNTY_NAMES : searchState === 'TX' ? TX_COUNTY_NAMES : searchState === 'HI' ? HI_COUNTY_NAMES : FLORIDA_COUNTIES)
               .filter(c => !(pilotCounties && isPilotState(searchState)) || selectedNamesFor(pilotCounties, searchState as 'NC' | 'TX').includes(c))
               .filter(c => isPilotState(searchState) || showAllCounties || c === 'Baker' || unlockedCounties.includes(c))
               .filter(c => c.toLowerCase().includes(countySearch.toLowerCase()))
@@ -673,13 +674,13 @@ export default function FilterSidebar({
               <input type="checkbox" checked={!!filters.vacantOnly} onChange={(e) => handleChange('vacantOnly', e.target.checked ? true : undefined)} className="mt-0.5 w-4 h-4" />
               <span className="text-sm text-slate-900 dark:text-white">
                 Likely vacant land
-                <span className="block text-[10px] text-gray-400">Estimated: land value but no building value or year built. {searchState === 'TX' ? 'Texas class C (vacant lot) where the county supplies one, otherwise land value with no building value. Travis has no class codes.' : 'NC land-use codes are missing for about half of parcels.'}</span>
+                <span className="block text-[10px] text-gray-400">Estimated: land value but no building value or year built. {searchState === 'TX' ? 'Texas class C (vacant lot) where the county supplies one, otherwise land value with no building value. Travis has no class codes.' : searchState === 'HI' ? 'Hawaii: land value but no building value, not conservation land. There is no use code in the free data.' : 'NC land-use codes are missing for about half of parcels.'}</span>
               </span>
             </label>
           </div>
         )}
 
-        {isPilotState(searchState) && (
+        {isPilotState(searchState) && searchState !== 'HI' && (
           <div className="mb-6">
             <label className="block text-base font-bold text-slate-900 dark:text-white mb-2 uppercase tracking-wide">
               Land Use <span className="text-xs font-normal text-slate-500 dark:text-slate-300 ml-1">({(filters.useCats || []).length})</span>
@@ -928,7 +929,7 @@ export default function FilterSidebar({
               <span className="block text-[10px] text-gray-400">No homestead exemption on the 2026 roll, so it is probably not the owner&apos;s home.</span>
             </span>
           </label>
-          <div className={`flex items-center gap-2 ${searchState === 'TX' ? 'hidden' : ''}`}>
+          <div className={`flex items-center gap-2 ${searchState === 'TX' || searchState === 'HI' ? 'hidden' : ''}`}>
             <span className="text-sm text-slate-900 dark:text-white">No sale shown in</span>
             <select
               value={filters.noSaleYears || ''}
@@ -941,7 +942,7 @@ export default function FilterSidebar({
               <option value="10">10+ years</option>
             </select>
           </div>
-          <p className={`text-[10px] text-gray-400 mt-1 ${searchState === 'TX' ? 'hidden' : ''}`}>Sales data covers only a recent window, so &quot;no sale shown&quot; does not always mean a long-time owner.</p>
+          <p className={`text-[10px] text-gray-400 mt-1 ${searchState === 'TX' || searchState === 'HI' ? 'hidden' : ''}`}>Sales data covers only a recent window, so &quot;no sale shown&quot; does not always mean a long-time owner.</p>
         </div>
 
         {/* Distance from Highway (Florida only) */}

@@ -27,7 +27,7 @@ const geoJsonFeatureSchema = z.object({
 
 export const searchSchema = z.object({
   /** State of the search. Missing means Florida (the live product). 'NC' is an admin-only pilot. */
-  state: z.enum(['FL', 'NC', 'TX']).optional(),
+  state: z.enum(['FL', 'NC', 'TX', 'HI']).optional(),
   /** North Carolina pilot: only parcels that look like vacant land (no building value or year). */
   vacantOnly: z.boolean().optional(),
   /** Pilot states: land-use categories (lib/landUseCats.ts). */
@@ -61,8 +61,8 @@ export const searchSchema = z.object({
 });
 
 export const exportSchema = z.object({
-  /** Missing means Florida. 'NC' and 'TX' are the admin-only pilots (lib/pilotSearch.ts); they never reach Florida's export query. */
-  state: z.enum(['FL', 'NC', 'TX']).optional(),
+  /** Missing means Florida. 'NC', 'TX' and 'HI' are the admin-only pilots (lib/pilotSearch.ts); they never reach Florida's export query. */
+  state: z.enum(['FL', 'NC', 'TX', 'HI']).optional(),
   /** Pilot states: only parcels that look like vacant land, and land-use categories (same as the search). */
   vacantOnly: z.boolean().optional(),
   useCats: z.array(z.enum(LAND_USE_CAT_KEYS)).optional(),

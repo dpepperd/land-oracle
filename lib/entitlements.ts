@@ -120,7 +120,7 @@ export async function setCounties(clerkId: string, counties: string[]): Promise<
   for (const raw of counties) {
     const k = normalizeCountyKey(String(raw));
     if (!k) return { ok: false, error: 'Unknown county: ' + String(raw).slice(0, 40) };
-    if (isPilotCountyKey(k) && !canUsePilotStates(e)) return { ok: false, error: 'Texas and North Carolina counties are not open on your account yet.' };
+    if (isPilotCountyKey(k) && !canUsePilotStates(e)) return { ok: false, error: 'Texas, North Carolina and Hawaii counties are not open on your account yet.' };
     keys.push(k);
   }
   const unique = [...new Set(keys)];

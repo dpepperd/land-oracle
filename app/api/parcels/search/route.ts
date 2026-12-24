@@ -12,6 +12,7 @@ import { countyCode, countyName } from '@/lib/parcels/key';
 import { ABSENTEE_SQL, addSellerSignalConditions } from '@/lib/sellerSignals';
 import { searchNc } from '@/lib/ncSearch';
 import { searchTx } from '@/lib/txSearch';
+import { searchHi } from '@/lib/hiSearch';
 import { addressPattern, cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
 import { floridaOnlyOrAll } from '@/lib/stateCounties';
 import { areaMessageFrom } from '@/lib/areaLimits';
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
     // North Carolina pilot (admin-only) has its own code path; everything below is Florida and is unchanged.
     if (body.state === 'NC') return await searchNc(body, userId);
     if (body.state === 'TX') return await searchTx(body, userId);
+    if (body.state === 'HI') return await searchHi(body, userId);
     
     // Deconstruct body
     const { 

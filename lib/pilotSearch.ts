@@ -1,5 +1,5 @@
 // Pilot-state search and CSV export (admin-only), shared by North Carolina and Texas. A separate code path on purpose: Florida's search and export routes
-// only dispatch here when the request says state = 'NC' or 'TX', so Florida queries are unchanged. Reads the state's view (same column names as Florida's view).
+// only dispatch here when the request says state = 'NC', 'TX' or 'HI', so Florida queries are unchanged. Reads the state's view (same column names as Florida's view).
 // The search and the export build their filter from the SAME function (buildPilotFilter), so a list on screen and its CSV can never disagree.
 import { NextResponse } from 'next/server';
 import type { z } from 'zod';
@@ -18,7 +18,7 @@ type FilterBody = Omit<SearchBody, 'limit'> & { limit?: number };
 
 /** What differs between pilot states. */
 export interface PilotConfig {
-  state: 'NC' | 'TX';
+  state: 'NC' | 'TX' | 'HI';
   /** Full state name, for messages. */
   label: string;
   /** The state's search view. A fixed string from our own config, never user input. */
@@ -34,7 +34,7 @@ export interface PilotConfig {
 const EMPTY = { geojson: { type: 'FeatureCollection', features: [] }, list: [], count: 0 };
 
 /**
- * Pilot gate. Who may use NC/TX is set by PILOT_STATES_OPEN_TO (see lib/pilotAccess.ts). Admins may search every county; everyone else only the counties
+ * Pilot gate. Who may use NC/TX/HI is set by PILOT_STATES_OPEN_TO (see lib/pilotAccess.ts). Admins may search every county; everyone else only the counties
  * they picked for this state (a county in any state counts toward the plan's allowance). Returns the refusal, or the body narrowed to the allowed counties.
  */
 async function scope<B extends { counties?: string[] }>(cfg: PilotConfig, body: B, userId: string): Promise<{ response: NextResponse } | { body: B }> {

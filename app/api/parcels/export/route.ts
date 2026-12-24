@@ -12,6 +12,7 @@ import { toCSV } from '@/lib/csv';
 import { addressPattern, cleanSearchText, likePattern, tooShort, TEXT_TOO_SHORT } from '@/lib/searchText';
 import { exportNc } from '@/lib/ncSearch';
 import { exportTx } from '@/lib/txSearch';
+import { exportHi } from '@/lib/hiSearch';
 import { areaMessageFrom } from '@/lib/areaLimits';
 import { mailStreetSql } from '@/lib/mailStreet';
 
@@ -31,9 +32,10 @@ export async function POST(request: Request) {
     const idText = cleanSearchText(body.parcelId); const addrText = cleanSearchText(body.address);
     if (tooShort(idText) || (!idText && tooShort(addrText))) return NextResponse.json(TEXT_TOO_SHORT, { status: 400 });
 
-    // North Carolina and Texas pilots (admin-only) have their own export; everything below is Florida and is unchanged.
+    // North Carolina, Texas and Hawaii pilots (admin-only) have their own export; everything below is Florida and is unchanged.
     if (body.state === 'NC') return await exportNc(body, userId);
     if (body.state === 'TX') return await exportTx(body, userId);
+    if (body.state === 'HI') return await exportHi(body, userId);
 
     const {
       counties,
