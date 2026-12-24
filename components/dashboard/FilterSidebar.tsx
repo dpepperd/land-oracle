@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Layers, X, Ruler, Edit2, CheckCircle2, ScanSearch, Eye, EyeOff, Lock, MapPin } from 'lucide-react';
 import { NC_COUNTY_NAMES } from '@/lib/ncStates';
-import { LAND_USE_CATS } from '@/lib/landUseCats';
+import { LAND_USE_CATS, HI_LAND_USE_CATS } from '@/lib/landUseCats';
 import { TX_COUNTY_NAMES } from '@/lib/txStates';
 import { HI_COUNTY_NAMES } from '@/lib/hiStates';
 import { selectedNamesFor } from '@/lib/stateCounties';
@@ -680,13 +680,13 @@ export default function FilterSidebar({
           </div>
         )}
 
-        {isPilotState(searchState) && searchState !== 'HI' && (
+        {isPilotState(searchState) && (
           <div className="mb-6">
             <label className="block text-base font-bold text-slate-900 dark:text-white mb-2 uppercase tracking-wide">
               Land Use <span className="text-xs font-normal text-slate-500 dark:text-slate-300 ml-1">({(filters.useCats || []).length})</span>
             </label>
             <div className="space-y-1">
-              {LAND_USE_CATS.map((c) => (
+              {(searchState === 'HI' ? HI_LAND_USE_CATS : LAND_USE_CATS).map((c) => (
                 <label key={c.key} className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -701,7 +701,9 @@ export default function FilterSidebar({
                 </label>
               ))}
             </div>
-            <p className="text-[10px] text-gray-400 mt-1">{searchState === 'TX'
+            <p className="text-[10px] text-gray-400 mt-1">{searchState === 'HI'
+              ? 'From the county tax class (Maui, Oahu). "Single-family" is an estimate: residential class, a building, no condo units. Oahu has no apartment class, so Oahu apartments are not separated.'
+              : searchState === 'TX'
               ? 'From the Texas property class. Parcels with no class only match "Vacant land" when they look vacant.'
               : 'Sorted from each county’s own wording for the use, so a few parcels may land in the wrong group. Parcels with no use recorded only match "Vacant land" when they look vacant.'}</p>
             {(() => {

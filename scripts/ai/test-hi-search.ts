@@ -42,6 +42,15 @@ const check = (name: string, ok: boolean, detail: string) => results.push(`${ok 
 
   r = await S({ state: 'HI', counties: ['Maui'], parcelId: '232015077' });
   check('Maui parcel id search finds it', r.status === 200 && r.json.list.length === 1 && r.json.list[0].parcel_key === 'HI-232015077', `${r.json.list?.length} rows`);
+  r = await S({ state: 'HI', counties: ['Maui'], useCats: ['condo'], limit: 200 });
+  check('Maui condo category: rows, all labeled condo', r.status === 200 && r.json.list.length > 0 && r.json.list.every((x: any) => x.land_use_cat === 'condo'), `${r.json.list?.length} rows`);
+  r = await S({ state: 'HI', counties: ['Honolulu'], useCats: ['single_family_est'], acreageMax: 0.5, limit: 200 });
+  check('Oahu single-family (estimated) category', r.status === 200 && r.json.list.length > 0 && r.json.list.every((x: any) => x.land_use_cat === 'single_family_est' && Number(x.improvement_value) > 0), `${r.json.list?.length} rows`);
+  r = await S({ state: 'HI', counties: ['Honolulu', 'Maui'], useCats: ['hotel', 'conservation'], limit: 300 });
+  check('two categories at once, both counties', r.status === 200 && r.json.list.length > 0 && r.json.list.every((x: any) => ['hotel', 'conservation'].includes(x.land_use_cat)) && new Set(r.json.list.map((x: any) => x.county)).size === 2, `${r.json.list?.length} rows`);
+  r = await S({ state: 'HI', counties: ['Maui'], useCats: ['not_a_category'], limit: 5 });
+  check('unknown category is rejected, not ignored', r.status >= 400, `status ${r.status}`);
+  { const t0 = Date.now(); r = await S({ state: 'HI', counties: ['Honolulu'], useCats: ['single_family_est'], ownerType: 'out_of_state', limit: 1000 }); check('Oahu category + out-of-state is fast (under 5 s)', r.status === 200 && Date.now() - t0 < 5000, `${Date.now() - t0} ms, ${r.json.list?.length} rows`); }
   r = await S({ state: 'HI', counties: ['Honolulu'], address: 'GULICK' });
   check('Honolulu address search finds Gulick Ave', r.status === 200 && r.json.list.some((x: any) => /GULICK/i.test(x.property_address || '')), `${r.json.list?.length} rows`);
   r = await S({ state: 'HI', counties: ['Kauai'], limit: 10 });

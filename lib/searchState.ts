@@ -59,7 +59,7 @@ export const STATE_NOTES: Record<SearchState, string[]> = {
   ],
   HI: [
     'Hawaii is an early-access pilot with two counties so far: Honolulu (all of Oahu) and Maui (Maui, Molokai and Lanai). Hawaii County and Kauai are not loaded yet.',
-    'Data: the counties\' own parcel and tax-assessment files. Owner names and values are on nearly every parcel. No sale dates or prices exist in free Hawaii data, and there is no land-use code, so "likely vacant" is an estimate (no building value).',
+    'Data: the counties\' own parcel and tax-assessment files. Owner names and values are on nearly every parcel. No sale dates or prices exist in free Hawaii data, and there is no land-use code, so "likely vacant" is an estimate (no building value). Land-use groups come from the county tax class; "single-family" is an estimate.',
     'Street addresses are missing for about 60% of Oahu parcels (the parcel number is shown instead). On Oahu a condo building shows as one parcel with the building\'s record owner, not each unit owner. Parcel lines are the county tax map, not a survey.',
   ],
 };
