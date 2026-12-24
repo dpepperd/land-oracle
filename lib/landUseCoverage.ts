@@ -11,7 +11,7 @@ export const LIMITED_AT = 50;   // between this and GOOD_AT: works, but a share 
 export { LAND_USE_COVERAGE_AS_OF };
 
 /** Percent of the county's parcels that carry a land class, or null for Florida / an unknown county. */
-export function countyCoverage(state: 'FL' | 'NC' | 'TX', name: string): number | null {
+export function countyCoverage(state: 'FL' | 'NC' | 'TX' | 'HI', name: string): number | null {
   if (state === 'TX') { const code = txCountyCode(name); return code === null ? null : (TX_COVERAGE[code] ?? null); }
   if (state === 'NC') { const code = ncCountyCode(name); return code === null ? null : (NC_COVERAGE[code] ?? null); }
   return null;
@@ -22,7 +22,7 @@ export const coverageLevel = (pct: number): CoverageLevel => (pct >= GOOD_AT ? '
 export interface CoverageTag { pct: number; level: CoverageLevel; short: string; long: string }
 
 /** The label for one county, or null when there is nothing to say (Florida, unknown county). */
-export function coverageTag(state: 'FL' | 'NC' | 'TX', name: string): CoverageTag | null {
+export function coverageTag(state: 'FL' | 'NC' | 'TX' | 'HI', name: string): CoverageTag | null {
   const pct = countyCoverage(state, name);
   if (pct === null) return null;
   const level = coverageLevel(pct);
@@ -38,7 +38,7 @@ export function coverageTag(state: 'FL' | 'NC' | 'TX', name: string): CoverageTa
 }
 
 /** The selected counties whose land use is below the "good" line, weakest first. */
-export function weakCounties(state: 'FL' | 'NC' | 'TX', names: string[]): { name: string; tag: CoverageTag }[] {
+export function weakCounties(state: 'FL' | 'NC' | 'TX' | 'HI', names: string[]): { name: string; tag: CoverageTag }[] {
   return names
     .map((name) => ({ name, tag: coverageTag(state, name) }))
     .filter((x): x is { name: string; tag: CoverageTag } => !!x.tag && x.tag.level !== 'good')

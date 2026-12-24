@@ -5,20 +5,21 @@
 import { FLORIDA_COUNTIES, canonCounty } from '@/lib/counties';
 import { NC_COUNTY_NAMES, ncCountyCode, ncCountyName } from '@/lib/ncStates';
 import { TX_COUNTY_NAMES, txCountyCode, txCountyName } from '@/lib/txStates';
+import { HI_COUNTY_NAMES, hiCountyCode, hiCountyName } from '@/lib/hiStates';
 
-export type CountyState = 'FL' | 'NC' | 'TX';
-export const COUNTY_STATES: readonly CountyState[] = ['FL', 'NC', 'TX'];
-export const STATE_LABEL: Record<CountyState, string> = { FL: 'Florida', NC: 'North Carolina', TX: 'Texas' };
+export type CountyState = 'FL' | 'NC' | 'TX' | 'HI';
+export const COUNTY_STATES: readonly CountyState[] = ['FL', 'NC', 'TX', 'HI'];
+export const STATE_LABEL: Record<CountyState, string> = { FL: 'Florida', NC: 'North Carolina', TX: 'Texas', HI: 'Hawaii' };
 
 /** Counties of a state (display names). */
-export const countyNamesFor = (state: CountyState): string[] => (state === 'NC' ? NC_COUNTY_NAMES : state === 'TX' ? TX_COUNTY_NAMES : [...FLORIDA_COUNTIES]);
+export const countyNamesFor = (state: CountyState): string[] => (state === 'NC' ? NC_COUNTY_NAMES : state === 'TX' ? TX_COUNTY_NAMES : state === 'HI' ? HI_COUNTY_NAMES : [...FLORIDA_COUNTIES]);
 
 /** The value stored for a county selection. Florida stays a plain name. */
 export const countyKey = (state: CountyState, name: string): string => (state === 'FL' ? name : `${state}:${name}`);
 
 /** Split a stored value into its state and county name. A value without a recognised prefix is Florida. */
 export function parseCountyKey(key: string): { state: CountyState; name: string } {
-  const m = /^(NC|TX):(.+)$/.exec(String(key));
+  const m = /^(NC|TX|HI):(.+)$/.exec(String(key));
   return m ? { state: m[1] as CountyState, name: m[2] } : { state: 'FL', name: String(key) };
 }
 
@@ -30,6 +31,7 @@ export function normalizeCountyKey(key: string): string | null {
   const { state, name } = parseCountyKey(key);
   if (state === 'NC') { const code = ncCountyCode(name); const n = code === null ? null : ncCountyName(code); return n ? countyKey('NC', n) : null; }
   if (state === 'TX') { const code = txCountyCode(name); const n = code === null ? null : txCountyName(code); return n ? countyKey('TX', n) : null; }
+  if (state === 'HI') { const code = hiCountyCode(name); const n = code === null ? null : hiCountyName(code); return n ? countyKey('HI', n) : null; }
   const fl = FLORIDA_COUNTIES.find((c) => canonCounty(c) === canonCounty(name));
   return fl ?? null;
 }

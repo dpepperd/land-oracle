@@ -6,6 +6,7 @@ import { withArea, stripArea, type SearchArea } from '@/lib/searchArea';
 import { buildSearchBody, freshFilters, isPilotState, type SearchState } from '@/lib/searchState';
 import { NC_CREDIT } from '@/lib/ncStates';
 import { TX_CREDIT } from '@/lib/txStates';
+import { HI_CREDIT } from '@/lib/hiStates';
 import { useAuth } from "@clerk/nextjs";
 import Header from "@/components/dashboard/Header";
 import FilterSidebar from "@/components/dashboard/FilterSidebar";
@@ -381,7 +382,7 @@ export default function Dashboard() {
       )}
       
       {isPilotState(searchState) && (
-        <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : 'North Carolina'} pilot (early access). {searchState === 'TX' ? TX_CREDIT : NC_CREDIT}</div>
+        <div className="bg-blue-900 text-blue-50 px-6 py-1.5 text-xs">{searchState === 'TX' ? 'Texas' : searchState === 'HI' ? 'Hawaii' : 'North Carolina'} pilot (early access). {searchState === 'TX' ? TX_CREDIT : searchState === 'HI' ? HI_CREDIT : NC_CREDIT}</div>
       )}
 
       {!aiResults && hasScope && areaCleared && (

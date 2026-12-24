@@ -14,4 +14,6 @@ check('selectedNamesFor', selectedNamesFor(stored, 'TX').join() === 'Harris,Bexa
 check('floridaOnly drops NC/TX keys', floridaOnly(stored).join() === 'Clay');
 check('isPilotCountyKey', isPilotCountyKey('NC:Wake') && !isPilotCountyKey('Clay'));
 check('countyLabel', countyLabel('Clay') === 'Clay' && countyLabel('NC:Wake') === 'Wake, NC');
+check('HI prefix, round trip, normalize', countyKey('HI', 'Maui') === 'HI:Maui' && JSON.stringify(parseCountyKey('HI:Maui')) === '{"state":"HI","name":"Maui"}' && normalizeCountyKey('HI:maui') === 'HI:Maui' && normalizeCountyKey('HI:Oahu') === 'HI:Honolulu' && normalizeCountyKey('HI:Kauai') === null && normalizeCountyKey('HI:Wake') === null);
+check('HI keys are pilot keys and not Florida', isPilotCountyKey('HI:Maui') && floridaOnly(['Clay', 'HI:Maui']).join() === 'Clay' && countyLabel('HI:Maui') === 'Maui, HI');
 console.log(r.join('\n')); const f = r.filter((l) => l.startsWith('FAIL')).length; console.log(`\n${r.length - f} passed, ${f} failed`); process.exit(f ? 1 : 0);

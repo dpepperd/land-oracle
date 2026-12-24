@@ -1,6 +1,6 @@
 // Pure tests for lib/searchState.ts: Florida requests are unchanged; North Carolina requests carry the right fields. Usage:
 //   npx tsx scripts/ai/test-search-state.ts
-import { buildSearchBody, freshFilters, STATE_VIEW } from '../../lib/searchState';
+import { buildSearchBody, freshFilters, STATE_VIEW, STATE_SEARCH_BBOX, isPilotState } from '../../lib/searchState';
 import { withArea } from '../../lib/searchArea';
 import assert from 'node:assert';
 
@@ -22,6 +22,9 @@ t('NC body carries the drawn area', () => { const b = buildSearchBody(filters, a
 t('NC body carries vacantOnly', () => assert.strictEqual(buildSearchBody({ ...filters, vacantOnly: true }, null, 'NC').vacantOnly, true));
 t('TX body sets state TX and drops Florida-only filters', () => { const b = buildSearchBody(filters, null, 'TX'); assert.ok(b.state === 'TX' && !('landUse' in b) && !('nonHomestead' in b) && !('maxDistance' in b)); });
 t('TX map view is inside Texas', () => { assert.ok(STATE_VIEW.TX[0] < -93 && STATE_VIEW.TX[0] > -107 && STATE_VIEW.TX[1] > 26 && STATE_VIEW.TX[1] < 36); });
+t('HI body sets state HI and drops Florida-only filters', () => { const b = buildSearchBody(filters, null, 'HI'); assert.ok(b.state === 'HI' && !('landUse' in b) && !('nonHomestead' in b) && !('maxDistance' in b)); });
+t('HI map view and search box are inside Hawaii', () => { assert.ok(STATE_VIEW.HI[0] < -154 && STATE_VIEW.HI[0] > -161 && STATE_VIEW.HI[1] > 18 && STATE_VIEW.HI[1] < 23); const bb = STATE_SEARCH_BBOX.HI; assert.ok(bb[0] < -158 && bb[2] > -155 && bb[1] < 20.5 && bb[3] > 21.7); });
+t('HI is a pilot state, Florida is not', () => { assert.ok(isPilotState('HI') && !isPilotState('FL')); });
 t('building a body never changes the filters object', () => { const copy = JSON.parse(JSON.stringify(filters)); buildSearchBody(filters, area, 'NC'); assert.deepStrictEqual(filters, copy); });
 t('freshFilters is empty and keeps the limit', () => { const f = freshFilters(500); assert.deepStrictEqual([f.counties, f.landUse, f.limit, f.vacantOnly], [[], [], 500, undefined]); });
 t('map views are inside each state', () => { assert.ok(STATE_VIEW.FL[0] < -80 && STATE_VIEW.FL[1] < 31); assert.ok(STATE_VIEW.NC[0] < -75 && STATE_VIEW.NC[1] > 33 && STATE_VIEW.NC[1] < 37); });
