@@ -29,6 +29,8 @@ export interface PilotConfig {
   hasSaleDate: boolean;
   /** Does the view carry a lu_cat (land-use category) column? */
   hasUseCat?: boolean;
+  /** The view has is_condo_master (Hawaii). Owner-based filters then skip condo master records, whose owner is the association. */
+  hasCondoMaster?: boolean;
 }
 
 const EMPTY = { geojson: { type: 'FeatureCollection', features: [] }, list: [], count: 0 };
@@ -120,6 +122,7 @@ function buildPilotFilter(cfg: PilotConfig, body: FilterBody): Filter {
       valIdx += 4;
     }
 
+    if (cfg.hasCondoMaster && (ownerType === 'in_state' || ownerType === 'out_of_state' || absentee)) conditions.push('NOT p.is_condo_master');
     if (ownerType === 'in_state') conditions.push(`(p.own_state = '${cfg.state}' OR p.own_state IS NULL)`);
     else if (ownerType === 'out_of_state') conditions.push(`(p.own_state != '${cfg.state}' AND p.own_state IS NOT NULL)`);
 
