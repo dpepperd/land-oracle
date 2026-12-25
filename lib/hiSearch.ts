@@ -6,7 +6,7 @@ import { searchPilot, exportPilot, type PilotConfig } from '@/lib/pilotSearch';
 import { hiCountyCode, HI_CREDIT } from '@/lib/hiStates';
 import type { searchSchema } from '@/lib/validation';
 
-const HI: PilotConfig = { state: 'HI', label: 'Hawaii', view: 'parcels_hi_current', countyCode: hiCountyCode, credit: HI_CREDIT, hasSaleDate: false, hasUseCat: true };
+const HI: PilotConfig = { state: 'HI', label: 'Hawaii', view: 'parcels_hi_current', countyCode: hiCountyCode, credit: HI_CREDIT, hasSaleDate: false, hasUseCat: true, hasCondoMaster: true };
 
 export const searchHi = (body: z.infer<typeof searchSchema>, userId: string): Promise<NextResponse> => searchPilot(HI, body, userId);
 export const exportHi = (body: Parameters<typeof exportPilot>[1], userId: string): Promise<NextResponse> => exportPilot(HI, body, userId);

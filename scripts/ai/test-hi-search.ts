@@ -50,6 +50,15 @@ const check = (name: string, ok: boolean, detail: string) => results.push(`${ok 
   check('two categories at once, both counties', r.status === 200 && r.json.list.length > 0 && r.json.list.every((x: any) => ['hotel', 'conservation'].includes(x.land_use_cat)) && new Set(r.json.list.map((x: any) => x.county)).size === 2, `${r.json.list?.length} rows`);
   r = await S({ state: 'HI', counties: ['Maui'], useCats: ['not_a_category'], limit: 5 });
   check('unknown category is rejected, not ignored', r.status >= 400, `status ${r.status}`);
+  // Condo master records (association parcels) are skipped by owner-based filters, but still found by a plain search
+  { const { Pool } = await import('pg'); const pool = new Pool({ connectionString: (process.env.DATABASE_URL || '').replace(/[?&]sslmode=[^&]*/, ''), ssl: { rejectUnauthorized: false } });
+    const m = await pool.query("select parcel_key from parcels_hi_current where is_condo_master and own_state is not null and own_state <> 'HI' and co_no = 9 limit 1");
+    await pool.end();
+    const key = m.rows[0]?.parcel_key;
+    r = await S({ state: 'HI', counties: ['Maui'], ownerType: 'out_of_state', limit: 5000 });
+    check('out-of-state owner search skips condo masters', r.status === 200 && !!key && !r.json.list.some((x: any) => x.parcel_key === key), `${r.json.list?.length} rows`);
+    r = await S({ state: 'HI', counties: ['Maui'], parcelId: String(key).replace('HI-', ''), limit: 5 });
+    check('plain parcel-ID search still finds a condo master', r.status === 200 && r.json.list.some((x: any) => x.parcel_key === key), `${r.json.list?.length} rows`); }
   { const t0 = Date.now(); r = await S({ state: 'HI', counties: ['Honolulu'], useCats: ['single_family_est'], ownerType: 'out_of_state', limit: 1000 }); check('Oahu category + out-of-state is fast (under 5 s)', r.status === 200 && Date.now() - t0 < 5000, `${Date.now() - t0} ms, ${r.json.list?.length} rows`); }
   r = await S({ state: 'HI', counties: ['Honolulu'], address: 'GULICK' });
   check('Honolulu address search finds Gulick Ave', r.status === 200 && r.json.list.some((x: any) => /GULICK/i.test(x.property_address || '')), `${r.json.list?.length} rows`);
