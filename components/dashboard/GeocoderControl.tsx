@@ -28,5 +28,11 @@ export default function GeocoderControl(props: GeocoderControlProps) {
     { position: props.position }
   );
 
+  // The same search box stays on the map when the state changes; only the area it searches in is updated.
+  // (Re-creating the box on every state switch could leave a second copy on the map.)
+  useEffect(() => {
+    geocoder.setBbox(props.bbox as any);
+  }, [geocoder, props.bbox]);
+
   return null;
 }

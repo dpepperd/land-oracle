@@ -553,7 +553,7 @@ export default function MapView({
         <ScaleControl unit={scaleUnit} />
         
         {/* MAPBOX GEOCODER COMPONENT */}
-        <GeocoderControl key={focusState} mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN as string} position="top-left" marker={false} bbox={STATE_SEARCH_BBOX[focusState]} />
+        <GeocoderControl mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN as string} position="top-left" marker={false} bbox={STATE_SEARCH_BBOX[focusState]} />
 
          {activeStyle === 'usgs' && (
             <Source
