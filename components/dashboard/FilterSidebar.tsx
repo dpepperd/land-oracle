@@ -694,6 +694,8 @@ export default function FilterSidebar({
                     onChange={(e) => {
                       const cur: string[] = filters.useCats || [];
                       handleChange('useCats', e.target.checked ? [...cur, c.key] : cur.filter((k) => k !== c.key));
+                      // "Likely vacant land" and a built category (single-family, condo...) can never match the same parcel: picking one drops the vacant-only filter
+                      if (e.target.checked && c.key !== 'vacant' && filters.vacantOnly) handleChange('vacantOnly', undefined);
                     }}
                     className="w-4 h-4"
                   />
