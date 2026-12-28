@@ -60,6 +60,19 @@ const check = (name: string, ok: boolean, detail: string) => results.push(`${ok 
     r = await S({ state: 'HI', counties: ['Maui'], parcelId: String(key).replace('HI-', ''), limit: 5 });
     check('plain parcel-ID search still finds a condo master', r.status === 200 && r.json.list.some((x: any) => x.parcel_key === key), `${r.json.list?.length} rows`); }
   { const t0 = Date.now(); r = await S({ state: 'HI', counties: ['Honolulu'], useCats: ['single_family_est'], ownerType: 'out_of_state', limit: 1000 }); check('Oahu category + out-of-state is fast (under 5 s)', r.status === 200 && Date.now() - t0 < 5000, `${Date.now() - t0} ms, ${r.json.list?.length} rows`); }
+  // Oahu property address now comes from the City's address points, not the owner's mailing street
+  r = await S({ state: 'HI', counties: ['Honolulu'], parcelId: '94158078' });
+  check('Oahu rural address is the City hyphenated form', r.status === 200 && r.json.list.length === 1 && r.json.list[0].property_address === '94-0216 KUHANA PL', `${r.json.list?.[0]?.property_address}`);
+  r = await S({ state: 'HI', counties: ['Honolulu'], parcelId: '45087014' });
+  check('Oahu property address is not the owner mailing street', r.status === 200 && r.json.list.length === 1 && !/KEEAUMOKU/i.test(r.json.list[0].property_address || '') && /^45-/.test(r.json.list[0].property_address || ''), `${r.json.list?.[0]?.property_address}`);
+  { const { Pool } = await import('pg'); const pool2 = new Pool({ connectionString: (process.env.DATABASE_URL || '').replace(/[?&]sslmode=[^&]*/, ''), ssl: { rejectUnauthorized: false } });
+    const m2 = await pool2.query("select parcel_key, phy_addr1 from parcels_hi where co_no = 9 and phy_addr1 is not null limit 1");
+    const k2 = m2.rows[0];
+    const oa = await pool2.query("select count(*) filter (where phy_addr1 is not null)::int has, count(*)::int n from parcels_hi_current where co_no = 3");
+    await pool2.end();
+    r = await S({ state: 'HI', counties: ['Maui'], parcelId: String(k2.parcel_key).replace('HI-', '') });
+    check('Maui address is unchanged by the Oahu address table', r.status === 200 && r.json.list.length === 1 && r.json.list[0].property_address === k2.phy_addr1, `${r.json.list?.[0]?.property_address}`);
+    check('Oahu now has a property address on about 94% of parcels', oa.rows[0].has / oa.rows[0].n > 0.93, `${oa.rows[0].has}/${oa.rows[0].n}`); }
   r = await S({ state: 'HI', counties: ['Honolulu'], address: 'GULICK' });
   check('Honolulu address search finds Gulick Ave', r.status === 200 && r.json.list.some((x: any) => /GULICK/i.test(x.property_address || '')), `${r.json.list?.length} rows`);
   r = await S({ state: 'HI', counties: ['Kauai'], limit: 10 });
